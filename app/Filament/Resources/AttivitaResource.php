@@ -3,7 +3,6 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\AttivitaResource\Pages;
-use App\Filament\Resources\AttivitaResource\RelationManagers;
 use App\Models\Attivita;
 use App\Models\Opzione;
 use Filament\Forms;
@@ -11,8 +10,6 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class AttivitaResource extends Resource
 {
@@ -21,6 +18,10 @@ class AttivitaResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-phone';
 
     protected static ?string $navigationLabel = 'Attività';
+
+    protected static ?string $modelLabel = 'attività';
+
+    protected static ?string $pluralModelLabel = 'attività';
 
     public static function form(Form $form): Form
     {
@@ -31,6 +32,12 @@ class AttivitaResource extends Resource
                     ->relationship('immobile', 'codice')
                     ->getOptionLabelFromRecordUsing(fn ($record) => "{$record->codice} — {$record->titolo}")
                     ->searchable()
+                    ->preload(),
+                Forms\Components\Select::make('cliente_id')
+                    ->label('Cliente')
+                    ->relationship('cliente', 'id')
+                    ->getOptionLabelFromRecordUsing(fn ($record): string => $record->nominativo)
+                    ->searchable(['nome', 'cognome', 'ragione_sociale'])
                     ->preload(),
                 Forms\Components\DatePicker::make('data')
                     ->required()
@@ -65,10 +72,16 @@ class AttivitaResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('immobile.codice')
                     ->label('Immobile')
+                    ->url(fn (Attivita $record): ?string => $record->immobile_id
+                        ? ImmobileResource::getUrl('edit', ['record' => $record->immobile_id])
+                        : null)
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('tipo_attivita')
                     ->label('Tipo attività')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('cliente.nominativo')
+                    ->label('Cliente')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('cliente_contatto')
                     ->label('Cliente')

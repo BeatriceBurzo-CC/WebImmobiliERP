@@ -13,7 +13,13 @@ class ListAttivitas extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            Actions\CreateAction::make()
+                ->label('Nuova scadenza'),
         ];
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
     }
 }

@@ -23,5 +23,9 @@ class Attivita extends Model
     {
         return $this->belongsTo(Immobile::class);
     }
-}
 
+    public function cliente(): BelongsTo
+    {
+        return $this->belongsTo(Cliente::class);
+    }
+}

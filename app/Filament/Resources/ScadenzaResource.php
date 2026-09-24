@@ -3,7 +3,6 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ScadenzaResource\Pages;
-use App\Filament\Resources\ScadenzaResource\RelationManagers;
 use App\Models\Opzione;
 use App\Models\Scadenza;
 use Filament\Forms;
@@ -11,8 +10,6 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ScadenzaResource extends Resource
 {
@@ -21,6 +18,10 @@ class ScadenzaResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-calendar-days';
 
     protected static ?string $navigationLabel = 'Scadenze';
+
+    protected static ?string $modelLabel = 'scadenza';
+
+    protected static ?string $pluralModelLabel = 'scadenze';
 
     public static function form(Form $form): Form
     {
@@ -84,6 +85,7 @@ class ScadenzaResource extends Resource
                     ->searchable(),
             ])
             ->defaultSort('data')
+            ->emptyStateHeading('Non sono presenti scadenze')
             ->filters([
                 Tables\Filters\TernaryFilter::make('completata'),
                 Tables\Filters\SelectFilter::make('tipo_scadenza')

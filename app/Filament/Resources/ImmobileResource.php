@@ -11,8 +11,6 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ImmobileResource extends Resource
 {
@@ -36,6 +34,7 @@ class ImmobileResource extends Resource
                         Forms\Components\Tabs\Tab::make('Dati principali')
                             ->schema([
                                 Forms\Components\TextInput::make('codice')
+                                    ->default(fn (): string => Immobile::nextCodice())
                                     ->required()
                                     ->unique(ignoreRecord: true)
                                     ->helperText('Codice univoco, non modificarlo dopo la creazione (es. WEB-2026-001).'),
@@ -49,6 +48,7 @@ class ImmobileResource extends Resource
                                     ->options(fn () => Opzione::valoriPer('TIPOLOGIA'))
                                     ->native(false),
                                 Forms\Components\TextInput::make('titolo')
+                                    ->label('Nome immobile')
                                     ->required()
                                     ->columnSpanFull(),
                                 Forms\Components\TextInput::make('indirizzo'),
@@ -74,6 +74,12 @@ class ImmobileResource extends Resource
 
                         Forms\Components\Tabs\Tab::make('Proprietario e contatti')
                             ->schema([
+                                Forms\Components\Select::make('cliente_id')
+                                    ->label('Cliente / proprietario')
+                                    ->relationship('cliente', 'id')
+                                    ->getOptionLabelFromRecordUsing(fn ($record): string => $record->nominativo)
+                                    ->searchable(['nome', 'cognome', 'ragione_sociale'])
+                                    ->preload(),
                                 Forms\Components\TextInput::make('proprietario'),
                                 Forms\Components\TextInput::make('telefono')
                                     ->tel(),
@@ -101,28 +107,36 @@ class ImmobileResource extends Resource
 
                         Forms\Components\Tabs\Tab::make('Documentazione')
                             ->schema([
+                                static::documentsUpload(),
                                 Forms\Components\Select::make('stato_documenti')
-                                    ->label('Documenti')
+                                    ->label('Stato documenti')
                                     ->options(fn () => Opzione::valoriPer('DOCUMENTI'))
-                                    ->native(false),
+                                    ->disabled()
+                                    ->visibleOn('edit'),
                                 Forms\Components\Select::make('ape')
                                     ->options(fn () => Opzione::valoriPer('DOCUMENTI'))
-                                    ->native(false),
+                                    ->disabled()
+                                    ->visibleOn('edit'),
                                 Forms\Components\Select::make('planimetria')
                                     ->options(fn () => Opzione::valoriPer('DOCUMENTI'))
-                                    ->native(false),
+                                    ->disabled()
+                                    ->visibleOn('edit'),
                                 Forms\Components\Select::make('atto_provenienza')
                                     ->options(fn () => Opzione::valoriPer('DOCUMENTI'))
-                                    ->native(false),
+                                    ->disabled()
+                                    ->visibleOn('edit'),
                                 Forms\Components\Select::make('incarico_firmato')
                                     ->options(fn () => Opzione::valoriPer('DOCUMENTI'))
-                                    ->native(false),
+                                    ->disabled()
+                                    ->visibleOn('edit'),
                                 Forms\Components\Select::make('visura_catastale')
                                     ->options(fn () => Opzione::valoriPer('DOCUMENTI'))
-                                    ->native(false),
+                                    ->disabled()
+                                    ->visibleOn('edit'),
                                 Forms\Components\Select::make('conformita_urbanistica')
                                     ->options(fn () => Opzione::valoriPer('DOCUMENTI'))
-                                    ->native(false),
+                                    ->disabled()
+                                    ->visibleOn('edit'),
                                 Forms\Components\Select::make('pubblicato_portali')
                                     ->label('Pubblicato sui portali')
                                     ->options(['Sì' => 'Sì', 'No' => 'No'])
@@ -144,6 +158,20 @@ class ImmobileResource extends Resource
             ]);
     }
 
+    protected static function documentsUpload(): Forms\Components\FileUpload
+    {
+        return Forms\Components\FileUpload::make('documenti_upload')
+            ->label('Documenti')
+            ->multiple()
+            ->storeFileNamesIn('documenti_nomi_originali')
+            ->disk('public')
+            ->directory('documenti-immobili')
+            ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
+            ->maxSize(10240)
+            ->helperText('PDF, JPG o PNG, massimo 10 MB. Usa il suffisso dopo "_" per indicare il tipo: _APE, _PLANIMETRIA, _ATTO_PROVENIENZA, _INCARICO_FIRMATO, _VISURA_CATASTALE o _CONFORMITA_URBANISTICA.')
+            ->visibleOn('create');
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -154,6 +182,9 @@ class ImmobileResource extends Resource
                 Tables\Columns\TextColumn::make('titolo')
                     ->searchable()
                     ->limit(30),
+                Tables\Columns\TextColumn::make('cliente.nominativo')
+                    ->label('Cliente')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('stato')
                     ->badge()
                     ->color(fn (?string $state): string => match ($state) {
@@ -195,6 +226,7 @@ class ImmobileResource extends Resource
                     ->options(fn () => Opzione::valoriPer('CONTRATTO')),
             ])
             ->defaultSort('updated_at', 'desc')
+            ->emptyStateHeading('Non ci sono immobili al momento')
             ->actions([
                 Tables\Actions\EditAction::make(),
             ])
