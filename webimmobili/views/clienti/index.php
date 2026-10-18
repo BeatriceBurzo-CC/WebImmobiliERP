@@ -32,7 +32,7 @@
                 <tbody>
                 <?php foreach ($result['rows'] as $c): ?>
                     <tr>
-                        <td><a href="<?= e(url('clienti.form', ['id' => $c['id']])) ?>"><strong><?= e(nominativo($c)) ?></strong></a></td>
+                        <td><a href="<?= e(url('clienti.view', ['id' => $c['id']])) ?>"><strong><?= e(nominativo($c)) ?></strong></a></td>
                         <td><?= badge($c['tipo_cliente'], $c['tipo_cliente'] === 'Azienda' ? 'primary' : 'gray') ?></td>
                         <td><?= e($c['telefono'] ?? '—') ?></td>
                         <td><?= e($c['email'] ?? '—') ?></td>

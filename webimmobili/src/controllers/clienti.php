@@ -60,6 +60,23 @@ function clienti_index(): void
     render('clienti/index', ['title' => 'Clienti', 'result' => $result, 'sortKey' => $sortKey, 'sortDir' => $sortDir]);
 }
 
+function clienti_view(): void
+{
+    $cliente = find_cliente(get_id());
+    $id = (int) $cliente['id'];
+
+    render('clienti/view', [
+        'title' => nominativo($cliente),
+        'cliente' => $cliente,
+        'immobiliCollegati' => fetch_all('SELECT * FROM immobili WHERE cliente_id = ? ORDER BY codice', [$id]),
+        'attivitaCollegate' => fetch_all(
+            'SELECT a.*, i.codice FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id
+             WHERE a.cliente_id = ? ORDER BY a.data DESC, a.id DESC',
+            [$id]
+        ),
+    ]);
+}
+
 function clienti_form(?array $cliente = null, array $errors = [], ?array $immobiliIds = null): void
 {
     $id = $cliente['id'] ?? get_id();
@@ -131,7 +148,7 @@ function clienti_save(): void
     cliente_sync_immobili($id, $immobiliIds);
 
     flash('success', $existing !== null ? 'Cliente salvato.' : 'Cliente creato.');
-    redirect('clienti.form', ['id' => $id]);
+    redirect('clienti.view', ['id' => $id]);
 }
 
 function clienti_delete(): void

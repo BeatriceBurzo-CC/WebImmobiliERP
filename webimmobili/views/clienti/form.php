@@ -53,7 +53,7 @@ $isAzienda = ($r['tipo_cliente'] ?? 'Persona') === 'Azienda';
     </section>
 
     <div class="form-actions sticky">
-        <a href="<?= e(url('clienti')) ?>" class="btn btn-light">Annulla</a>
+        <a href="<?= e($isEdit ? url('clienti.view', ['id' => $r['id']]) : url('clienti')) ?>" class="btn btn-light">Annulla</a>
         <button type="submit" class="btn btn-primary"><?= $isEdit ? 'Salva modifiche' : 'Crea cliente' ?></button>
     </div>
 </form>

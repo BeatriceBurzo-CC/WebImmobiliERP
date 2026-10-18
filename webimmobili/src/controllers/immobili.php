@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-function immobile_rules(): array
+function immobile_rules(?array $existing = null): array
 {
     return [
-        'codice' => ['label' => 'Codice', 'required' => true],
         'stato' => ['label' => 'Stato', 'options' => array_values(opzioni('STATO'))],
         'contratto' => ['label' => 'Contratto', 'options' => array_values(opzioni('CONTRATTO'))],
         'tipologia' => ['label' => 'Tipologia', 'options' => array_values(opzioni('TIPOLOGIA'))],
@@ -23,10 +22,10 @@ function immobile_rules(): array
         'telefono' => ['label' => 'Telefono'],
         'email' => ['label' => 'Email', 'type' => 'email'],
         'referente_nota' => ['label' => 'Referente / Nota chiave'],
-        'box_posto_auto' => ['label' => 'Box / Posto auto'],
+        'box_posto_auto' => ['label' => 'Box / Posto auto', 'options' => array_values(opzioni_con_valore('BOX_POSTO_AUTO', $existing['box_posto_auto'] ?? null))],
         'piano' => ['label' => 'Piano'],
-        'ascensore' => ['label' => 'Ascensore'],
-        'classe_energetica' => ['label' => 'Classe energetica'],
+        'ascensore' => ['label' => 'Ascensore', 'options' => array_values(opzioni_con_valore('ASCENSORE', $existing['ascensore'] ?? null))],
+        'classe_energetica' => ['label' => 'Classe energetica', 'options' => array_values(opzioni_con_valore('CLASSE_ENERGETICA', $existing['classe_energetica'] ?? null))],
         'data_acquisizione' => ['label' => 'Data acquisizione', 'type' => 'date'],
         'scadenza_incarico' => ['label' => 'Scadenza incarico', 'type' => 'date'],
         'pubblicato_portali' => ['label' => 'Pubblicato sui portali', 'options' => ['Sì', 'No']],
@@ -59,7 +58,6 @@ function immobili_index(): void
     }
 
     [$sortKey, $sortDir, $orderBy] = resolve_sort([
-        'codice' => 'i.codice',
         'prezzo_richiesto' => 'i.prezzo_richiesto',
         'superficie_mq' => 'i.superficie_mq',
         'scadenza_incarico' => 'i.scadenza_incarico',
@@ -76,25 +74,49 @@ function immobili_index(): void
     render('immobili/index', ['title' => 'Immobili', 'result' => $result, 'sortKey' => $sortKey, 'sortDir' => $sortDir]);
 }
 
+/**
+ * @return array{scadenze: array, attivita: array, documenti: array}
+ */
+function immobile_related(int $id): array
+{
+    return [
+        'scadenze' => fetch_all('SELECT * FROM scadenze WHERE immobile_id = ? ORDER BY completata, data', [$id]),
+        'attivita' => fetch_all('SELECT * FROM attivita WHERE immobile_id = ? ORDER BY data DESC, id DESC', [$id]),
+        'documenti' => fetch_all(
+            'SELECT d.*, u.name AS caricato_da FROM documenti d LEFT JOIN users u ON u.id = d.caricato_da_id
+             WHERE d.immobile_id = ? ORDER BY d.created_at DESC, d.id DESC',
+            [$id]
+        ),
+    ];
+}
+
+function immobili_view(): void
+{
+    $id = get_id();
+    $immobile = $id !== null
+        ? fetch_one(
+            'SELECT i.*, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale FROM immobili i
+             LEFT JOIN clienti c ON c.id = i.cliente_id WHERE i.id = ?',
+            [$id]
+        )
+        : null;
+    if ($immobile === null) {
+        abort(404, 'Immobile non trovato.');
+    }
+
+    render('immobili/view', ['title' => $immobile['titolo'], 'immobile' => $immobile] + immobile_related($id));
+}
+
 function immobili_form(?array $immobile = null, array $errors = []): void
 {
     $id = $immobile['id'] ?? get_id();
     $isEdit = $id !== null;
 
     if ($immobile === null) {
-        $immobile = $isEdit ? find_immobile($id) : ['codice' => immobile_next_codice()];
+        $immobile = $isEdit ? find_immobile($id) : [];
     }
 
-    $related = ['scadenze' => [], 'attivita' => [], 'documenti' => []];
-    if ($isEdit) {
-        $related['scadenze'] = fetch_all('SELECT * FROM scadenze WHERE immobile_id = ? ORDER BY data', [$id]);
-        $related['attivita'] = fetch_all('SELECT * FROM attivita WHERE immobile_id = ? ORDER BY data DESC, id DESC', [$id]);
-        $related['documenti'] = fetch_all(
-            'SELECT d.*, u.name AS caricato_da FROM documenti d LEFT JOIN users u ON u.id = d.caricato_da_id
-             WHERE d.immobile_id = ? ORDER BY d.created_at DESC, d.id DESC',
-            [$id]
-        );
-    }
+    $related = $isEdit ? immobile_related($id) : ['scadenze' => [], 'attivita' => [], 'documenti' => []];
 
     render('immobili/form', [
         'title' => $isEdit ? 'Modifica immobile '.$immobile['codice'] : 'Nuovo immobile',
@@ -102,6 +124,7 @@ function immobili_form(?array $immobile = null, array $errors = []): void
         'isEdit' => $isEdit,
         'errors' => $errors,
         'clienti' => clienti_options(),
+        'rubrica' => clienti_rubrica(),
     ] + $related);
 }
 
@@ -112,16 +135,18 @@ function immobili_save(): void
     $id = ctype_digit((string) post_param('id')) ? (int) post_param('id') : null;
     $existing = $id !== null ? find_immobile($id) : null;
 
-    [$data, $errors] = collect_input(immobile_rules());
+    [$data, $errors] = collect_input(immobile_rules($existing));
 
-    if (! isset($errors['codice']) && fetch_value('SELECT COUNT(*) FROM immobili WHERE codice = ? AND id <> ?', [$data['codice'], $id ?? 0])) {
-        $errors['codice'] = 'Il codice è già utilizzato da un altro immobile.';
+    $tipoClienteNuovo = post_param('tipo_cliente_nuovo');
+    if ($existing === null && $data['cliente_id'] === null && $data['proprietario'] !== null && ! in_array($tipoClienteNuovo, TIPI_CLIENTE, true)) {
+        $errors['tipo_cliente_nuovo'] = 'Seleziona il tipo del nuovo cliente.';
     }
+
     if ($data['cliente_id'] !== null && ! fetch_value('SELECT COUNT(*) FROM clienti WHERE id = ?', [$data['cliente_id']])) {
         $errors['cliente_id'] = 'Il cliente selezionato non esiste.';
     }
 
-    $files = $existing === null ? uploaded_files('documenti') : [];
+    $files = uploaded_files('documenti');
     $uploadErrors = $files !== [] ? validate_uploads($files) : [];
     if ($uploadErrors !== []) {
         $errors['documenti'] = implode(' ', $uploadErrors);
@@ -129,26 +154,45 @@ function immobili_save(): void
 
     if ($errors !== []) {
         flash('error', 'Correggi gli errori evidenziati.');
-        immobili_form(array_merge($existing ?? [], $data, ['id' => $id]), $errors);
+        immobili_form(array_merge($existing ?? [], $data, ['id' => $id, 'tipo_cliente_nuovo' => $tipoClienteNuovo]), $errors);
 
         return;
     }
 
     if ($existing !== null) {
         db_update('immobili', $id, $data);
+        if ($files !== []) {
+            store_documents($id, $files, (int) $user['id']);
+        }
         flash('success', 'Immobile salvato.');
-        redirect('immobili.form', ['id' => $id]);
+        redirect('immobili.view', ['id' => $id]);
     }
 
     $statiIniziali = array_fill_keys(array_keys(DOCUMENT_STATUS_FIELDS), 'Mancanti') + ['stato_documenti' => 'Mancanti'];
-    $newId = db_insert('immobili', $data + $statiIniziali);
+    $clienteCreato = false;
+
+    db()->beginTransaction();
+    try {
+        if ($data['cliente_id'] === null && $data['proprietario'] !== null) {
+            [$data['cliente_id'], $clienteCreato] = cliente_collega_o_crea($data['proprietario'], $data['telefono'], $data['email'], $tipoClienteNuovo);
+            $clienteCollegato = nominativo(find_cliente($data['cliente_id']));
+        }
+        $newId = db_insert('immobili', ['codice' => immobile_next_codice()] + $data + $statiIniziali);
+        db()->commit();
+    } catch (Throwable $e) {
+        db()->rollBack();
+        throw $e;
+    }
 
     if ($files !== []) {
         store_documents($newId, $files, (int) $user['id']);
     }
 
     flash('success', 'Immobile creato.');
-    redirect('immobili.form', ['id' => $newId]);
+    if (isset($clienteCollegato)) {
+        flash('success', $clienteCreato ? "Creata anche la scheda cliente «{$clienteCollegato}»." : "Immobile collegato al cliente già schedato «{$clienteCollegato}».");
+    }
+    redirect('immobili');
 }
 
 function immobili_delete(): void

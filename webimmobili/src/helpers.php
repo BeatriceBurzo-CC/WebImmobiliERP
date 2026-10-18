@@ -129,6 +129,10 @@ function require_post(): void
     if (! is_post()) {
         abort(405, 'Metodo non consentito.');
     }
+    // Oltre post_max_size PHP svuota $_POST e $_FILES.
+    if ($_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        abort(413, 'I file caricati superano il limite del server (post_max_size '.ini_get('post_max_size').').');
+    }
     csrf_verify();
 }
 
@@ -337,10 +341,10 @@ function back_param(): ?string
     return $back !== null && preg_match('/^index\.php\?[^\r\n]*$/', $back) ? $back : null;
 }
 
-function input_field(array $record, array $errors, string $name, string $label, string $type = 'text', string $attributes = ''): string
+function input_field(array $record, array $errors, string $name, string $label, string $type = 'text', string $attributes = '', string $hint = '', string $prefix = '', string $suffix = ''): string
 {
     $value = $record[$name] ?? '';
-    $required = str_contains($attributes, 'required') ? ' <span class="req">*</span>' : '';
+    $required = str_contains($attributes, 'required') ? ' <span class="req">obbligatorio</span>' : '';
 
     if ($type === 'textarea') {
         $control = '<textarea name="'.e($name).'" rows="6" '.$attributes.'>'.e($value).'</textarea>';
@@ -348,16 +352,44 @@ function input_field(array $record, array $errors, string $name, string $label, 
         $control = '<input type="'.e($type).'" name="'.e($name).'" value="'.e($value).'" '.$attributes.'>';
     }
 
-    return '<label class="field'.(isset($errors[$name]) ? ' has-error' : '').'"><span>'.e($label).$required.'</span>'.$control.field_error($errors, $name).'</label>';
+    if ($prefix !== '' || $suffix !== '') {
+        $control = '<div class="input-affix">'
+            .($prefix !== '' ? '<span class="affix">'.e($prefix).'</span>' : '')
+            .$control
+            .($suffix !== '' ? '<span class="affix">'.e($suffix).'</span>' : '')
+            .'</div>';
+    }
+
+    return '<label class="field'.(isset($errors[$name]) ? ' has-error' : '').'"><span>'.e($label).$required.'</span>'.$control.field_hint($hint).field_error($errors, $name).'</label>';
 }
 
-function select_field(array $record, array $errors, string $name, string $label, array $options, string $attributes = ''): string
+function select_field(array $record, array $errors, string $name, string $label, array $options, string $attributes = '', string $hint = '', ?string $placeholder = '— Seleziona —'): string
 {
-    $required = str_contains($attributes, 'required') ? ' <span class="req">*</span>' : '';
+    $required = str_contains($attributes, 'required') ? ' <span class="req">obbligatorio</span>' : '';
 
     return '<label class="field'.(isset($errors[$name]) ? ' has-error' : '').'"><span>'.e($label).$required.'</span>'
-        .'<select name="'.e($name).'" '.$attributes.'>'.select_options($options, $record[$name] ?? null).'</select>'
-        .field_error($errors, $name).'</label>';
+        .'<select name="'.e($name).'" '.$attributes.'>'.select_options($options, $record[$name] ?? null, $placeholder).'</select>'
+        .field_hint($hint).field_error($errors, $name).'</label>';
+}
+
+function field_hint(string $hint): string
+{
+    return $hint !== '' ? '<small class="help">'.e($hint).'</small>' : '';
+}
+
+/**
+ * @param  array<string, ?string>  $rows  etichetta => HTML già sanificato; le righe vuote vengono omesse
+ */
+function info_list(array $rows): string
+{
+    $html = '';
+    foreach ($rows as $label => $value) {
+        if ($value !== null && $value !== '') {
+            $html .= '<div><dt>'.e($label).'</dt><dd>'.$value.'</dd></div>';
+        }
+    }
+
+    return $html === '' ? '<p class="empty">Nessun dato inserito.</p>' : '<dl class="info">'.$html.'</dl>';
 }
 
 function field_error(array $errors, string $field): string
@@ -373,6 +405,22 @@ function today(): string
 function days_until(string $date): int
 {
     return (int) (new DateTimeImmutable('today'))->diff(new DateTimeImmutable($date))->format('%r%a');
+}
+
+function days_label(int $days): string
+{
+    return match (true) {
+        $days < -1 => 'scaduta da '.abs($days).' giorni',
+        $days === -1 => 'scaduta ieri',
+        $days === 0 => 'oggi',
+        $days === 1 => 'domani',
+        default => "tra {$days} giorni",
+    };
+}
+
+function plural(int $n, string $one, string $many): string
+{
+    return $n.' '.($n === 1 ? $one : $many);
 }
 
 /* ---------- Validazione ---------- */

@@ -89,7 +89,7 @@ Tutte le impostazioni sono in [webimmobili/config.php](webimmobili/config.php):
 
    ```powershell
    cd C:\Personale\WebImmobiliERP\webimmobili
-   php -S localhost:8000 -t public
+   php -d upload_max_filesize=10M -d post_max_size=64M -S localhost:8000 -t public
    ```
 
    ```powershell

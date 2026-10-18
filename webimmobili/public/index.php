@@ -14,6 +14,7 @@ $routes = [
 
     'immobili' => 'immobili_index',
     'immobili.form' => 'immobili_form',
+    'immobili.view' => 'immobili_view',
     'immobili.save' => 'immobili_save',
     'immobili.delete' => 'immobili_delete',
 
@@ -23,6 +24,7 @@ $routes = [
 
     'clienti' => 'clienti_index',
     'clienti.form' => 'clienti_form',
+    'clienti.view' => 'clienti_view',
     'clienti.save' => 'clienti_save',
     'clienti.delete' => 'clienti_delete',
 

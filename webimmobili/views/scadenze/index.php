@@ -34,7 +34,7 @@
                 <tbody>
                 <?php foreach ($result['rows'] as $s): $giorni = $s['completata'] ? null : days_until($s['data']); ?>
                     <tr>
-                        <td><a href="<?= e(url('immobili.form', ['id' => $s['immobile_id']])) ?>"><strong><?= e($s['codice']) ?></strong></a><div class="muted small"><?= e($s['titolo']) ?></div></td>
+                        <td><a href="<?= e(url('immobili.view', ['id' => $s['immobile_id']])) ?>"><strong><?= e($s['codice']) ?></strong></a><div class="muted small"><?= e($s['titolo']) ?></div></td>
                         <td><?= e($s['tipo_scadenza']) ?></td>
                         <td><?= fmt_date($s['data']) ?></td>
                         <td class="num <?= $giorni !== null && $giorni < 0 ? 'text-danger' : '' ?>"><?= $giorni ?? '—' ?></td>

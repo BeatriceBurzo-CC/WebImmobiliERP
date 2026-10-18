@@ -11,6 +11,9 @@ const CATEGORIE_OPZIONI = [
     'TIPO_SCADENZA' => 'Tipo scadenza',
     'TIPO_ATTIVITA' => 'Tipo attività',
     'ESITO' => 'Esito',
+    'ASCENSORE' => 'Ascensore',
+    'BOX_POSTO_AUTO' => 'Box / Posto auto',
+    'CLASSE_ENERGETICA' => 'Classe energetica',
 ];
 
 /** Campo stato documento dell'immobile => categoria documento che lo completa. */
@@ -79,6 +82,18 @@ function opzioni(string $categoria): array
     return $cache[$categoria];
 }
 
+/**
+ * Come opzioni(), ma include il valore già salvato anche se non più presente in lista.
+ *
+ * @return array<string, string>
+ */
+function opzioni_con_valore(string $categoria, ?string $corrente): array
+{
+    $lista = opzioni($categoria);
+
+    return $corrente !== null && $corrente !== '' && ! isset($lista[$corrente]) ? [$corrente => $corrente] + $lista : $lista;
+}
+
 /* ---------- Clienti ---------- */
 
 function nominativo(array $cliente): string
@@ -108,6 +123,61 @@ function clienti_options(): array
     asort($options, SORT_NATURAL | SORT_FLAG_CASE);
 
     return $options;
+}
+
+/**
+ * Dati di contatto dei clienti, usati dalla scheda immobile per compilare i campi in automatico.
+ *
+ * @return array<int, array{nome: string, telefono: string, email: string}>
+ */
+function clienti_rubrica(): array
+{
+    $rubrica = [];
+    foreach (fetch_all('SELECT id, tipo_cliente, nome, cognome, ragione_sociale, telefono, email FROM clienti') as $cliente) {
+        $rubrica[(int) $cliente['id']] = [
+            'nome' => nominativo($cliente),
+            'telefono' => (string) ($cliente['telefono'] ?? ''),
+            'email' => (string) ($cliente['email'] ?? ''),
+        ];
+    }
+
+    return $rubrica;
+}
+
+/**
+ * Collega il proprietario a un cliente già schedato (stessa email o telefono) oppure ne crea uno nuovo.
+ *
+ * @return array{0: int, 1: bool} id del cliente e se è stato appena creato
+ */
+function cliente_collega_o_crea(string $proprietario, ?string $telefono, ?string $email, string $tipo = 'Persona'): array
+{
+    $condizioni = [];
+    $params = [];
+    if ($email !== null) {
+        $condizioni[] = 'email = ?';
+        $params[] = $email;
+    }
+    if ($telefono !== null) {
+        $condizioni[] = 'telefono = ? OR telefono_secondario = ?';
+        array_push($params, $telefono, $telefono);
+    }
+
+    if ($condizioni !== []) {
+        $id = fetch_value('SELECT id FROM clienti WHERE '.implode(' OR ', $condizioni).' ORDER BY id LIMIT 1', $params);
+        if ($id !== null) {
+            return [(int) $id, false];
+        }
+    }
+
+    $dati = ['telefono' => $telefono, 'email' => $email];
+    if ($tipo === 'Azienda') {
+        $dati += ['tipo_cliente' => 'Azienda', 'ragione_sociale' => $proprietario];
+    } else {
+        $parti = preg_split('/\s+/', $proprietario, 2);
+        $dati += ['tipo_cliente' => 'Persona', 'nome' => $parti[0], 'cognome' => $parti[1] ?? null];
+    }
+
+    return [db_insert('clienti', $dati), true];
 }
 
 function cliente_sync_immobili(int $clienteId, array $immobileIds): void

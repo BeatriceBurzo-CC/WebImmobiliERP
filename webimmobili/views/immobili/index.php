@@ -21,7 +21,6 @@
             <table class="table">
                 <thead>
                 <tr>
-                    <th><?= sort_header('Codice', 'codice', $sortKey, $sortDir) ?></th>
                     <th>Nome immobile</th>
                     <th>Cliente</th>
                     <th>Stato</th>
@@ -37,9 +36,8 @@
                 <tbody>
                 <?php foreach ($result['rows'] as $i): ?>
                     <tr>
-                        <td><a href="<?= e(url('immobili.form', ['id' => $i['id']])) ?>"><strong><?= e($i['codice']) ?></strong></a></td>
-                        <td title="<?= e($i['titolo']) ?>"><?= e(mb_strimwidth($i['titolo'], 0, 30, '…')) ?></td>
-                        <td><?= $i['cliente_id'] ? '<a href="'.e(url('clienti.form', ['id' => $i['cliente_id']])).'">'.e(nominativo($i)).'</a>' : '—' ?></td>
+                        <td title="<?= e($i['titolo']) ?>"><a href="<?= e(url('immobili.view', ['id' => $i['id']])) ?>"><strong><?= e(mb_strimwidth($i['titolo'], 0, 30, '…')) ?></strong></a></td>
+                        <td><?= $i['cliente_id'] ? '<a href="'.e(url('clienti.view', ['id' => $i['cliente_id']])).'">'.e(nominativo($i)).'</a>' : '—' ?></td>
                         <td><?= badge($i['stato'], COLORI_STATO_IMMOBILE[$i['stato']] ?? 'gray') ?></td>
                         <td><?= e($i['tipologia'] ?? '—') ?></td>
                         <td><?= e($i['zona_comune'] ?? '—') ?></td>

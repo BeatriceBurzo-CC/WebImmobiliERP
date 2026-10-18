@@ -222,7 +222,28 @@ INSERT IGNORE INTO `opzioni` (`categoria`, `valore`, `ordine`) VALUES
 
     ('ESITO', 'Da fare', 0),
     ('ESITO', 'Fatto', 1),
-    ('ESITO', 'Annullato', 2);
+    ('ESITO', 'Annullato', 2),
+
+    ('ASCENSORE', 'Sì', 0),
+    ('ASCENSORE', 'No', 1),
+
+    ('BOX_POSTO_AUTO', 'Nessuno', 0),
+    ('BOX_POSTO_AUTO', 'Posto auto scoperto', 1),
+    ('BOX_POSTO_AUTO', 'Posto auto coperto', 2),
+    ('BOX_POSTO_AUTO', 'Box singolo', 3),
+    ('BOX_POSTO_AUTO', 'Box doppio', 4),
+
+    ('CLASSE_ENERGETICA', 'A4', 0),
+    ('CLASSE_ENERGETICA', 'A3', 1),
+    ('CLASSE_ENERGETICA', 'A2', 2),
+    ('CLASSE_ENERGETICA', 'A1', 3),
+    ('CLASSE_ENERGETICA', 'A', 4),
+    ('CLASSE_ENERGETICA', 'B', 5),
+    ('CLASSE_ENERGETICA', 'C', 6),
+    ('CLASSE_ENERGETICA', 'D', 7),
+    ('CLASSE_ENERGETICA', 'E', 8),
+    ('CLASSE_ENERGETICA', 'F', 9),
+    ('CLASSE_ENERGETICA', 'G', 10);
 
 -- ---------------------------------------------------------------------
 -- Utente amministratore iniziale (password: admin123 - da cambiare al primo accesso)

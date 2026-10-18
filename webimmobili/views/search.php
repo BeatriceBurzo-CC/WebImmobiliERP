@@ -10,7 +10,7 @@
             <tbody>
             <?php foreach ($immobili as $i): ?>
                 <tr>
-                    <td><a href="<?= e(url('immobili.form', ['id' => $i['id']])) ?>"><?= e($i['codice']) ?></a></td>
+                    <td><a href="<?= e(url('immobili.view', ['id' => $i['id']])) ?>"><?= e($i['codice']) ?></a></td>
                     <td><?= e($i['titolo']) ?></td>
                     <td><?= e($i['indirizzo']) ?></td>
                     <td><?= e($i['zona_comune']) ?></td>
@@ -32,7 +32,7 @@
             <tbody>
             <?php foreach ($clienti as $c): ?>
                 <tr>
-                    <td><a href="<?= e(url('clienti.form', ['id' => $c['id']])) ?>"><?= e(nominativo($c)) ?></a></td>
+                    <td><a href="<?= e(url('clienti.view', ['id' => $c['id']])) ?>"><?= e(nominativo($c)) ?></a></td>
                     <td><?= badge($c['tipo_cliente']) ?></td>
                     <td><?= e($c['telefono']) ?></td>
                     <td><?= e($c['email']) ?></td>
