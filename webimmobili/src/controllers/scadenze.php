@@ -15,6 +15,29 @@ function scadenza_rules(): array
     ];
 }
 
+const TIPO_SCADENZA_INCARICO = 'Scadenza incarico';
+
+/** Allinea la scadenza «Scadenza incarico» aperta con la data dell'incarico dell'immobile. */
+function scadenza_incarico_sync(int $immobileId, ?string $data): void
+{
+    $aperta = fetch_one(
+        'SELECT id, data FROM scadenze WHERE immobile_id = ? AND tipo_scadenza = ? AND completata = 0 ORDER BY id LIMIT 1',
+        [$immobileId, TIPO_SCADENZA_INCARICO]
+    );
+
+    if ($data === null) {
+        if ($aperta !== null) {
+            db_delete('scadenze', (int) $aperta['id']);
+        }
+    } elseif ($aperta !== null) {
+        if ($aperta['data'] !== $data) {
+            db_update('scadenze', (int) $aperta['id'], ['data' => $data]);
+        }
+    } elseif (! fetch_value('SELECT COUNT(*) FROM scadenze WHERE immobile_id = ? AND tipo_scadenza = ? AND data = ?', [$immobileId, TIPO_SCADENZA_INCARICO, $data])) {
+        db_insert('scadenze', ['immobile_id' => $immobileId, 'tipo_scadenza' => TIPO_SCADENZA_INCARICO, 'data' => $data]);
+    }
+}
+
 function find_scadenza(?int $id): array
 {
     $scadenza = $id !== null ? fetch_one('SELECT * FROM scadenze WHERE id = ?', [$id]) : null;

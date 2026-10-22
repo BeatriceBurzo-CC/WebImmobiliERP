@@ -67,7 +67,7 @@ function immobili_index(): void
     $result = paginate(
         'FROM immobili i LEFT JOIN clienti c ON c.id = i.cliente_id WHERE '.implode(' AND ', $where),
         $params,
-        'i.*, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale',
+        'i.*, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale, (SELECT f.id FROM foto f WHERE f.immobile_id = i.id ORDER BY f.ordine, f.id LIMIT 1) AS foto_id',
         $orderBy.', i.id DESC'
     );
 
@@ -104,7 +104,27 @@ function immobili_view(): void
         abort(404, 'Immobile non trovato.');
     }
 
-    render('immobili/view', ['title' => $immobile['titolo'], 'immobile' => $immobile] + immobile_related($id));
+    render('immobili/view', ['title' => $immobile['titolo'], 'immobile' => $immobile, 'foto' => immobile_foto($id)] + immobile_related($id));
+}
+
+function immobili_cartellone(): void
+{
+    $immobile = find_immobile(get_id());
+    $id = (int) $immobile['id'];
+
+    $planimetrie = array_values(array_filter(
+        fetch_all('SELECT * FROM documenti WHERE immobile_id = ? AND categoria = ? ORDER BY id', [$id, DOCUMENT_STATUS_FIELDS['planimetria']]),
+        fn (array $d): bool => in_array(strtolower(pathinfo((string) $d['percorso_file'], PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'], true)
+    ));
+
+    // Prima la planimetria nel terzo riquadro, altrimenti la terza foto.
+    $immagini = array_map(fn (array $f): string => url('foto.view', ['id' => $f['id']]), array_slice(immobile_foto($id), 0, 3));
+    if ($planimetrie !== []) {
+        $immagini = array_slice($immagini, 0, 2);
+        $immagini[] = url('documenti.download', ['id' => $planimetrie[0]['id']]);
+    }
+
+    render('immobili/cartellone', ['title' => 'Cartellone '.$immobile['codice'], 'immobile' => $immobile, 'immagini' => $immagini], 'layout_print');
 }
 
 function immobili_form(?array $immobile = null, array $errors = []): void
@@ -125,6 +145,7 @@ function immobili_form(?array $immobile = null, array $errors = []): void
         'errors' => $errors,
         'clienti' => clienti_options(),
         'rubrica' => clienti_rubrica(),
+        'foto' => $isEdit ? immobile_foto($id) : [],
     ] + $related);
 }
 
@@ -152,6 +173,12 @@ function immobili_save(): void
         $errors['documenti'] = implode(' ', $uploadErrors);
     }
 
+    $foto = uploaded_files('foto');
+    $fotoErrors = $foto !== [] ? validate_foto($foto) : [];
+    if ($fotoErrors !== []) {
+        $errors['foto'] = implode(' ', $fotoErrors);
+    }
+
     if ($errors !== []) {
         flash('error', 'Correggi gli errori evidenziati.');
         immobili_form(array_merge($existing ?? [], $data, ['id' => $id, 'tipo_cliente_nuovo' => $tipoClienteNuovo]), $errors);
@@ -161,8 +188,12 @@ function immobili_save(): void
 
     if ($existing !== null) {
         db_update('immobili', $id, $data);
+        scadenza_incarico_sync($id, $data['scadenza_incarico']);
         if ($files !== []) {
             store_documents($id, $files, (int) $user['id']);
+        }
+        if ($foto !== []) {
+            store_foto($id, $foto, (int) $user['id']);
         }
         flash('success', 'Immobile salvato.');
         redirect('immobili.view', ['id' => $id]);
@@ -178,6 +209,7 @@ function immobili_save(): void
             $clienteCollegato = nominativo(find_cliente($data['cliente_id']));
         }
         $newId = db_insert('immobili', ['codice' => immobile_next_codice()] + $data + $statiIniziali);
+        scadenza_incarico_sync($newId, $data['scadenza_incarico']);
         db()->commit();
     } catch (Throwable $e) {
         db()->rollBack();
@@ -186,6 +218,9 @@ function immobili_save(): void
 
     if ($files !== []) {
         store_documents($newId, $files, (int) $user['id']);
+    }
+    if ($foto !== []) {
+        store_foto($newId, $foto, (int) $user['id']);
     }
 
     flash('success', 'Immobile creato.');
@@ -202,6 +237,9 @@ function immobili_delete(): void
 
     foreach (fetch_all('SELECT * FROM documenti WHERE immobile_id = ?', [$immobile['id']]) as $documento) {
         delete_document_file($documento);
+    }
+    foreach (immobile_foto((int) $immobile['id']) as $foto) {
+        delete_foto_file($foto);
     }
     db_delete('immobili', (int) $immobile['id']);
 
@@ -256,12 +294,6 @@ function documenti_download(): void
 
     $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
     $nome = $documento['nome_originale'] ?: basename($path);
-    $fallback = preg_replace('/[^A-Za-z0-9._-]/', '_', $nome);
 
-    header('Content-Type: '.(ESTENSIONI_CONSENTITE[$extension] ?? 'application/octet-stream'));
-    header('Content-Length: '.filesize($path));
-    header('Content-Disposition: inline; filename="'.$fallback.'"; filename*=UTF-8\'\''.rawurlencode($nome));
-    header('Cache-Control: private, max-age=0');
-    readfile($path);
-    exit;
+    send_stored_file($path, ESTENSIONI_CONSENTITE[$extension] ?? 'application/octet-stream', $nome, get_param('download') !== null);
 }

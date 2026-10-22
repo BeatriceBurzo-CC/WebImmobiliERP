@@ -36,7 +36,16 @@
                 <tbody>
                 <?php foreach ($result['rows'] as $i): ?>
                     <tr>
-                        <td title="<?= e($i['titolo']) ?>"><a href="<?= e(url('immobili.view', ['id' => $i['id']])) ?>"><strong><?= e(mb_strimwidth($i['titolo'], 0, 30, '…')) ?></strong></a></td>
+                        <td title="<?= e($i['titolo']) ?>">
+                            <a class="row-photo" href="<?= e(url('immobili.view', ['id' => $i['id']])) ?>">
+                                <?php if ($i['foto_id']): ?>
+                                    <img class="thumb" src="<?= e(url('foto.view', ['id' => $i['foto_id']])) ?>" alt="" loading="lazy">
+                                <?php else: ?>
+                                    <span class="thumb thumb-empty" aria-hidden="true"></span>
+                                <?php endif ?>
+                                <strong><?= e(mb_strimwidth($i['titolo'], 0, 30, '…')) ?></strong>
+                            </a>
+                        </td>
                         <td><?= $i['cliente_id'] ? '<a href="'.e(url('clienti.view', ['id' => $i['cliente_id']])).'">'.e(nominativo($i)).'</a>' : '—' ?></td>
                         <td><?= badge($i['stato'], COLORI_STATO_IMMOBILE[$i['stato']] ?? 'gray') ?></td>
                         <td><?= e($i['tipologia'] ?? '—') ?></td>

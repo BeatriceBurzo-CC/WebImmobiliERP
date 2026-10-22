@@ -52,6 +52,13 @@ const ESTENSIONI_CONSENTITE = [
     'png' => 'image/png',
 ];
 
+const ESTENSIONI_FOTO = [
+    'jpg' => 'image/jpeg',
+    'jpeg' => 'image/jpeg',
+    'png' => 'image/png',
+    'webp' => 'image/webp',
+];
+
 const COLORI_STATO_IMMOBILE = [
     'In vendita' => 'success',
     'In trattativa' => 'warning',
@@ -291,11 +298,12 @@ function detect_mime(string $path): ?string
     if ($handle === false) {
         return null;
     }
-    $head = (string) fread($handle, 8);
+    $head = (string) fread($handle, 12);
     fclose($handle);
 
     return match (true) {
         str_starts_with($head, '%PDF') => 'application/pdf',
+        str_starts_with($head, 'RIFF') && substr($head, 8, 4) === 'WEBP' => 'image/webp',
         str_starts_with($head, "\x89PNG\r\n\x1a\n") => 'image/png',
         str_starts_with($head, "\xFF\xD8\xFF") => 'image/jpeg',
         default => null,
@@ -381,6 +389,84 @@ function document_path(array $documento): string
 function delete_document_file(array $documento): void
 {
     $path = document_path($documento);
+    if (is_file($path)) {
+        @unlink($path);
+    }
+}
+
+/* ---------- Foto ---------- */
+
+/**
+ * @return array<int, array> foto dell'immobile, la copertina per prima
+ */
+function immobile_foto(int $immobileId): array
+{
+    return fetch_all('SELECT * FROM foto WHERE immobile_id = ? ORDER BY ordine, id', [$immobileId]);
+}
+
+/**
+ * @return array<int, string> errori di validazione (vuoto se tutti i file sono validi)
+ */
+function validate_foto(array $files): array
+{
+    $errors = [];
+    $maxBytes = (int) config('upload_max_bytes');
+
+    foreach ($files as $file) {
+        $name = $file['name'];
+
+        if ($file['error'] !== UPLOAD_ERR_OK || ! is_uploaded_file($file['tmp_name'])) {
+            $errors[] = "«{$name}»: caricamento non riuscito (file troppo grande o errore di rete).";
+        } elseif ($file['size'] > $maxBytes) {
+            $errors[] = "«{$name}»: supera la dimensione massima di ".round($maxBytes / 1048576).' MB.';
+        } else {
+            $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            if (! isset(ESTENSIONI_FOTO[$extension]) || detect_mime($file['tmp_name']) !== ESTENSIONI_FOTO[$extension]) {
+                $errors[] = "«{$name}»: sono ammesse solo immagini JPG, PNG o WEBP.";
+            }
+        }
+    }
+
+    return $errors;
+}
+
+function store_foto(int $immobileId, array $files, int $userId): int
+{
+    $dir = rtrim((string) config('foto_dir'), '/\\');
+    if (! is_dir($dir) && ! mkdir($dir, 0775, true) && ! is_dir($dir)) {
+        throw new RuntimeException('Impossibile creare la cartella delle foto.');
+    }
+
+    $ordine = (int) fetch_value('SELECT COALESCE(MAX(ordine), -1) FROM foto WHERE immobile_id = ?', [$immobileId]);
+    $saved = 0;
+    foreach ($files as $file) {
+        $storedName = bin2hex(random_bytes(16)).'.'.strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+
+        if (! move_uploaded_file($file['tmp_name'], $dir.DIRECTORY_SEPARATOR.$storedName)) {
+            continue;
+        }
+
+        db_insert('foto', [
+            'immobile_id' => $immobileId,
+            'percorso_file' => $storedName,
+            'nome_originale' => mb_substr($file['name'], 0, 255),
+            'ordine' => ++$ordine,
+            'caricato_da_id' => $userId,
+        ]);
+        $saved++;
+    }
+
+    return $saved;
+}
+
+function foto_path(array $foto): string
+{
+    return rtrim((string) config('foto_dir'), '/\\').DIRECTORY_SEPARATOR.basename($foto['percorso_file']);
+}
+
+function delete_foto_file(array $foto): void
+{
+    $path = foto_path($foto);
     if (is_file($path)) {
         @unlink($path);
     }

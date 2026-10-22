@@ -9,7 +9,7 @@ return [
     'timezone' => 'Europe/Rome',
 
     'db' => [
-        'host' => 'localhost',
+        'host' => '127.0.0.1',
         'port' => 3306,
         'name' => 'webimmobili',
         'user' => 'root',
@@ -18,6 +18,7 @@ return [
     ],
 
     'upload_dir' => __DIR__.'/storage/documenti',
+    'foto_dir' => __DIR__.'/storage/foto',
     'upload_max_bytes' => 10 * 1024 * 1024,
     'per_page' => 25,
 ];

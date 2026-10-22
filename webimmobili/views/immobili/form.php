@@ -26,9 +26,19 @@ $docTotali = count(DOCUMENT_STATUS_LABELS);
             <?= field_error($errors, 'titolo') ?>
         </label>
     </div>
-    <?php if ($isEdit): ?>
-        <?= delete_button('immobili.delete', (int) $r['id'], null, 'Elimina immobile') ?>
-    <?php endif ?>
+    <div class="quick-actions">
+        <a href="<?= e($isEdit ? url('immobili.view', ['id' => $r['id']]) : url('immobili')) ?>" class="btn btn-light">Annulla</a>
+        <button type="submit" form="immobile-form" class="btn btn-primary"><?= $isEdit ? 'Salva modifiche' : 'Crea immobile' ?></button>
+        <?php if ($isEdit): ?>
+            <form method="post" action="<?= e(url('immobili.delete')) ?>" class="inline" data-confirm="Confermi l'eliminazione? L'operazione non è reversibile.">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                <button type="submit" class="btn btn-light btn-icon btn-icon-danger" title="Elimina immobile" aria-label="Elimina immobile">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/></svg>
+                </button>
+            </form>
+        <?php endif ?>
+    </div>
 </div>
 
 <nav class="form-nav" aria-label="Sezioni del form">
@@ -179,6 +189,16 @@ $docTotali = count(DOCUMENT_STATUS_LABELS);
         </div>
 
         <div class="subgroup">
+            <h3>Foto</h3>
+            <label class="field dropzone<?= isset($errors['foto']) ? ' has-error' : '' ?>">
+                <span><?= $isEdit ? 'Aggiungi altre foto' : 'Allega le foto' ?></span>
+                <input type="file" name="foto[]" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+                <?= field_error($errors, 'foto') ?>
+                <small class="help">Le foto vengono salvate con l’immobile. La prima è la copertina.</small>
+            </label>
+        </div>
+
+        <div class="subgroup">
             <h3>Pubblicazione</h3>
             <div class="grid-3">
                 <?= select_field($r, $errors, 'pubblicato_portali', 'Pubblicato sui portali', ['Sì' => 'Sì', 'No' => 'No'], '', 'Annuncio online sì o no') ?>
@@ -194,14 +214,38 @@ $docTotali = count(DOCUMENT_STATUS_LABELS);
         </header>
         <?= input_field($r, $errors, 'note', 'Note', 'textarea') ?>
     </section>
-
-    <div class="form-actions sticky">
-        <a href="<?= e($isEdit ? url('immobili.view', ['id' => $r['id']]) : url('immobili')) ?>" class="btn btn-light">Annulla</a>
-        <button type="submit" class="btn btn-primary"><?= $isEdit ? 'Salva modifiche' : 'Crea immobile' ?></button>
-    </div>
 </form>
 
 <?php if ($isEdit): ?>
+    <section class="card" id="foto">
+        <div class="card-header"><h2>Foto</h2></div>
+        <?php if ($foto === []): ?>
+            <p class="empty">Nessuna foto caricata.</p>
+        <?php else: ?>
+            <ul class="photo-grid">
+                <?php foreach ($foto as $n => $f): ?>
+                    <li>
+                        <a href="<?= e(url('foto.view', ['id' => $f['id']])) ?>" <?= viewer_attrs('foto', 'foto.view', $f) ?>>
+                            <img src="<?= e(url('foto.view', ['id' => $f['id']])) ?>" alt="<?= e($f['nome_originale'] ?? '') ?>" loading="lazy">
+                        </a>
+                        <div class="photo-actions">
+                            <?php if ($n === 0): ?>
+                                <?= badge('Copertina', 'primary') ?>
+                            <?php else: ?>
+                                <form method="post" action="<?= e(url('foto.cover')) ?>" class="inline">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+                                    <button type="submit" class="btn btn-light">Usa come copertina</button>
+                                </form>
+                            <?php endif ?>
+                            <?= delete_button('foto.delete', (int) $f['id']) ?>
+                        </div>
+                    </li>
+                <?php endforeach ?>
+            </ul>
+        <?php endif ?>
+    </section>
+
     <section class="card" id="scadenze">
         <div class="card-header">
             <h2>Scadenze</h2>
@@ -275,7 +319,7 @@ $docTotali = count(DOCUMENT_STATUS_LABELS);
                         <td><?= e($d['caricato_da'] ?? '—') ?></td>
                         <td><?= fmt_datetime($d['created_at']) ?></td>
                         <td class="actions">
-                            <a href="<?= e(url('documenti.download', ['id' => $d['id']])) ?>" target="_blank" rel="noopener">Apri</a>
+                            <a href="<?= e(url('documenti.download', ['id' => $d['id']])) ?>" <?= viewer_attrs('documenti', 'documenti.download', $d) ?>>Apri</a>
                             <?= delete_button('documenti.delete', (int) $d['id']) ?>
                         </td>
                     </tr>

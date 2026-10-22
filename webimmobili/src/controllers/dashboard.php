@@ -33,7 +33,7 @@ function dashboard_index(): void
             'desc' => $prezzoMedio !== null ? 'Prezzo medio '.fmt_money($prezzoMedio, 0) : null,
         ],
         [
-            'label' => 'Incarichi da rinnovare', 'value' => fmt_number($incarichiScaduti + $incarichiInScadenza), 'color' => $incarichiScaduti > 0 ? 'danger' : 'warning', 'href' => '#incarichi',
+            'label' => 'Incarichi da rinnovare', 'value' => fmt_number($incarichiScaduti + $incarichiInScadenza), 'color' => $incarichiScaduti > 0 ? 'danger' : 'warning', 'href' => '#scadenze',
             'desc' => $incarichiScaduti.' scaduti, '.$incarichiInScadenza.' entro 30 giorni',
         ],
         [
@@ -53,7 +53,7 @@ function dashboard_index(): void
     $alert = [
         ['n' => $richiamiRitardo, 'one' => 'richiamo in ritardo', 'many' => 'richiami in ritardo', 'href' => '#richiami'],
         ['n' => $scadenzeUrgenti, 'one' => 'scadenza entro 7 giorni', 'many' => 'scadenze entro 7 giorni', 'href' => '#scadenze'],
-        ['n' => $incarichiScaduti, 'one' => 'incarico scaduto', 'many' => 'incarichi scaduti', 'href' => '#incarichi'],
+        ['n' => $incarichiScaduti, 'one' => 'incarico scaduto', 'many' => 'incarichi scaduti', 'href' => '#scadenze'],
         ['n' => $documenti['mancanti'], 'one' => 'immobile con documenti mancanti', 'many' => 'immobili con documenti mancanti', 'href' => '#documenti'],
     ];
 
@@ -92,13 +92,6 @@ function dashboard_index(): void
         [$tra7]
     );
 
-    $incarichi = fetch_all(
-        "SELECT id, codice, titolo, scadenza_incarico FROM immobili
-         WHERE {$attivi} AND scadenza_incarico IS NOT NULL AND scadenza_incarico <= ?
-         ORDER BY scadenza_incarico LIMIT 6",
-        [$tra30]
-    );
-
     $ultimeAttivita = fetch_all(
         'SELECT a.id, a.data, a.tipo_attivita, a.esito, a.cliente_id, a.cliente_contatto, a.immobile_id, i.codice,
                 c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale
@@ -120,7 +113,6 @@ function dashboard_index(): void
         'kpis' => $kpis,
         'prossimeScadenze' => $prossimeScadenze,
         'richiami' => $richiami,
-        'incarichi' => $incarichi,
         'ultimeAttivita' => $ultimeAttivita,
         'stati' => $stati,
         'totaleImmobili' => (int) $totaleImmobili,

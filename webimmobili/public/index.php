@@ -15,12 +15,18 @@ $routes = [
     'immobili' => 'immobili_index',
     'immobili.form' => 'immobili_form',
     'immobili.view' => 'immobili_view',
+    'immobili.cartellone' => 'immobili_cartellone',
     'immobili.save' => 'immobili_save',
     'immobili.delete' => 'immobili_delete',
 
     'documenti.upload' => 'documenti_upload',
     'documenti.delete' => 'documenti_delete',
     'documenti.download' => 'documenti_download',
+
+    'foto.view' => 'foto_view',
+    'foto.upload' => 'foto_upload',
+    'foto.delete' => 'foto_delete',
+    'foto.cover' => 'foto_cover',
 
     'clienti' => 'clienti_index',
     'clienti.form' => 'clienti_form',

@@ -112,6 +112,42 @@ function redirect(string $route, array $params = []): never
     exit;
 }
 
+/** Invia un file salvato: in linea per il visualizzatore, come allegato se richiesto il download. */
+function send_stored_file(string $path, string $mime, string $nome, bool $download): never
+{
+    session_write_close();
+
+    $fallback = preg_replace('/[^A-Za-z0-9._-]/', '_', $nome);
+    $mtime = (int) filemtime($path);
+    $etag = '"'.md5($path.$mtime.filesize($path)).'"';
+
+    header('Cache-Control: private, max-age=86400');
+    header('ETag: '.$etag);
+    header('Last-Modified: '.gmdate('D, d M Y H:i:s', $mtime).' GMT');
+    header_remove('Pragma');
+    header_remove('Expires');
+
+    if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
+        http_response_code(304);
+        exit;
+    }
+
+    header('Content-Type: '.$mime);
+    header('Content-Length: '.filesize($path));
+    header('Content-Disposition: '.($download ? 'attachment' : 'inline').'; filename="'.$fallback.'"; filename*=UTF-8\'\''.rawurlencode($nome));
+    readfile($path);
+    exit;
+}
+
+/** Attributi per aprire un file nel visualizzatore modale (con scorrimento tra i file dello stesso gruppo). */
+function viewer_attrs(string $group, string $route, array $file): string
+{
+    $nome = (string) ($file['nome_originale'] ?? '');
+    $tipo = strtolower(pathinfo((string) $file['percorso_file'], PATHINFO_EXTENSION)) === 'pdf' ? 'pdf' : 'image';
+
+    return 'data-viewer="'.e($group).'" data-type="'.$tipo.'" data-name="'.e($nome).'" data-download="'.e(url($route, ['id' => $file['id'], 'download' => 1])).'"';
+}
+
 function abort(int $code, string $message = 'Pagina non trovata.'): never
 {
     http_response_code($code);

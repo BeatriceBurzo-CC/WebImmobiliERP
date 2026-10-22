@@ -24,6 +24,9 @@ function find_attivita(?int $id): array
     return $attivita ?? abort(404, 'Attività non trovata.');
 }
 
+const ATTIVITA_FROM = 'FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id LEFT JOIN clienti c ON c.id = a.cliente_id';
+const ATTIVITA_SELECT = 'a.*, i.codice, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale';
+
 function attivita_index(): void
 {
     $where = ['1 = 1'];
@@ -40,20 +43,64 @@ function attivita_index(): void
         }
     }
 
+    if (get_param('vista') !== 'lista') {
+        attivita_calendario($where, $params);
+
+        return;
+    }
+
     [$sortKey, $sortDir, $orderBy] = resolve_sort([
         'data' => 'a.data',
         'immobile' => 'i.codice',
         'prossimo_richiamo' => 'a.prossimo_richiamo',
     ], 'data', 'desc');
 
-    $result = paginate(
-        'FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id LEFT JOIN clienti c ON c.id = a.cliente_id WHERE '.implode(' AND ', $where),
-        $params,
-        'a.*, i.codice, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale',
-        $orderBy.', a.id DESC'
-    );
+    $result = paginate(ATTIVITA_FROM.' WHERE '.implode(' AND ', $where), $params, ATTIVITA_SELECT, $orderBy.', a.id DESC');
 
     render('attivita/index', ['title' => 'Attività', 'result' => $result, 'sortKey' => $sortKey, 'sortDir' => $sortDir]);
+}
+
+function attivita_calendario(array $where, array $params): void
+{
+    $mese = get_param('mese');
+    $first = ($mese !== null && is_valid_date($mese.'-01'))
+        ? new DateTimeImmutable($mese.'-01')
+        : new DateTimeImmutable('first day of this month 00:00');
+
+    $gridStart = $first->modify('-'.((int) $first->format('N') - 1).' days');
+    $last = $first->modify('last day of this month');
+    $gridEnd = $last->modify('+'.(7 - (int) $last->format('N')).' days');
+    $from = $gridStart->format('Y-m-d');
+    $to = $gridEnd->format('Y-m-d');
+
+    $where[] = '((a.data BETWEEN ? AND ?) OR (a.prossimo_richiamo BETWEEN ? AND ?))';
+    array_push($params, $from, $to, $from, $to);
+
+    $rows = fetch_all('SELECT '.ATTIVITA_SELECT.' '.ATTIVITA_FROM.' WHERE '.implode(' AND ', $where).' ORDER BY a.id', $params);
+
+    $days = [];
+    foreach ($rows as $row) {
+        if ($row['data'] >= $from && $row['data'] <= $to) {
+            $days[$row['data']]['fatte'][] = $row;
+        }
+        if ($row['prossimo_richiamo'] !== null && $row['prossimo_richiamo'] >= $from && $row['prossimo_richiamo'] <= $to) {
+            $days[$row['prossimo_richiamo']]['richiami'][] = $row;
+        }
+    }
+
+    $giorno = get_param('giorno');
+    if ($giorno === null || ! is_valid_date($giorno) || $giorno < $from || $giorno > $to) {
+        $giorno = today() >= $first->format('Y-m-d') && today() <= $last->format('Y-m-d') ? today() : $first->format('Y-m-d');
+    }
+
+    render('attivita/calendario', [
+        'title' => 'Attività',
+        'first' => $first,
+        'gridStart' => $gridStart,
+        'gridEnd' => $gridEnd,
+        'days' => $days,
+        'giorno' => $giorno,
+    ]);
 }
 
 function attivita_form(?array $attivita = null, array $errors = []): void
@@ -65,7 +112,7 @@ function attivita_form(?array $attivita = null, array $errors = []): void
         $attivita = $isEdit ? find_attivita($id) : [
             'immobile_id' => get_id('immobile_id'),
             'cliente_id' => get_id('cliente_id'),
-            'data' => today(),
+            'data' => ($d = get_param('data')) !== null && is_valid_date($d) ? $d : today(),
         ];
     }
 

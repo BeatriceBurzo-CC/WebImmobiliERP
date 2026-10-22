@@ -1,4 +1,9 @@
 import './style.css';
+import { qrSvg } from './qr.js';
+
+document.querySelectorAll('[data-qr]').forEach((el) => {
+    el.innerHTML = qrSvg(el.dataset.qr) ?? '';
+});
 
 document.addEventListener('submit', (event) => {
     const message = event.target.dataset.confirm;
@@ -101,4 +106,77 @@ document.querySelectorAll('.form-nav').forEach((nav) => {
         });
     }, { rootMargin: '-30% 0px -60% 0px' });
     sections.forEach((section) => observer.observe(section));
+});
+
+// Visualizzatore modale per foto e documenti: scorre tra i link con lo stesso data-viewer.
+let viewer = null;
+const buildViewer = () => {
+    const make = (tag, className, text) => {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text) el.textContent = text;
+        return el;
+    };
+    const dialog = make('dialog', 'viewer');
+    const head = make('header', 'viewer-head');
+    const title = make('span', 'viewer-title');
+    const count = make('span', 'viewer-count muted small');
+    const download = make('a', 'btn btn-light', 'Scarica');
+    const close = make('button', 'viewer-close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Chiudi');
+    head.append(title, count, download, close);
+
+    const prev = make('button', 'viewer-nav viewer-prev', '‹');
+    const next = make('button', 'viewer-nav viewer-next', '›');
+    prev.type = next.type = 'button';
+    prev.setAttribute('aria-label', 'Precedente');
+    next.setAttribute('aria-label', 'Successivo');
+    const content = make('div', 'viewer-content');
+    const stage = make('div', 'viewer-stage');
+    stage.append(prev, content, next);
+
+    dialog.append(head, stage);
+    document.body.append(dialog);
+
+    const state = { items: [], index: 0 };
+    const show = (index) => {
+        const { items } = state;
+        state.index = (index + items.length) % items.length;
+        const item = items[state.index];
+        const name = item.dataset.name || '';
+        const media = item.dataset.type === 'pdf' ? make('iframe', 'viewer-pdf') : make('img', 'viewer-img');
+        media.src = item.href;
+        media.title = media.alt = name;
+        content.replaceChildren(media);
+        title.textContent = name;
+        count.textContent = items.length > 1 ? `${state.index + 1} / ${items.length}` : '';
+        download.href = item.dataset.download;
+        prev.hidden = next.hidden = items.length < 2;
+    };
+
+    prev.addEventListener('click', () => show(state.index - 1));
+    next.addEventListener('click', () => show(state.index + 1));
+    close.addEventListener('click', () => dialog.close());
+    stage.addEventListener('click', (event) => {
+        if (event.target === stage || event.target === content) dialog.close();
+    });
+    dialog.addEventListener('close', () => content.replaceChildren());
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') show(state.index - 1);
+        if (event.key === 'ArrowRight') show(state.index + 1);
+    });
+
+    return { dialog, state, show };
+};
+
+document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-viewer]');
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+
+    viewer ??= buildViewer();
+    viewer.state.items = [...document.querySelectorAll('a[data-viewer]')].filter((a) => a.dataset.viewer === link.dataset.viewer);
+    viewer.show(viewer.state.items.indexOf(link));
+    viewer.dialog.showModal();
 });

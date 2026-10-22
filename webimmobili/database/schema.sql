@@ -161,6 +161,24 @@ CREATE TABLE IF NOT EXISTS `documenti` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
+-- Foto degli immobili (la copertina è quella con "ordine" più basso)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `foto` (
+    `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `immobile_id`    BIGINT UNSIGNED NOT NULL,
+    `percorso_file`  VARCHAR(255) NOT NULL,
+    `nome_originale` VARCHAR(255) NULL,
+    `ordine`         INT NOT NULL DEFAULT 0,
+    `caricato_da_id` BIGINT UNSIGNED NULL,
+    `created_at`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `foto_immobile_ordine_index` (`immobile_id`, `ordine`),
+    CONSTRAINT `foto_immobile_id_foreign` FOREIGN KEY (`immobile_id`) REFERENCES `immobili` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `foto_caricato_da_id_foreign` FOREIGN KEY (`caricato_da_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
 -- Opzioni (liste configurabili)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `opzioni` (

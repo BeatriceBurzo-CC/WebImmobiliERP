@@ -92,30 +92,6 @@ $pctDoc = $documenti['totale'] > 0 ? (int) round($documenti['completi'] / $docum
                 </div>
             <?php endif ?>
         </div>
-
-        <div class="card" id="incarichi">
-            <div class="card-header">
-                <h2>Incarichi in scadenza</h2>
-                <a href="<?= e(url('immobili')) ?>">Vedi immobili</a>
-            </div>
-            <?php if ($incarichi === []): ?>
-                <p class="empty">Nessun incarico in scadenza nei prossimi 30 giorni.</p>
-            <?php else: ?>
-                <div class="table-wrap">
-                    <table class="table">
-                        <thead><tr><th>Immobile</th><th>Scadenza incarico</th></tr></thead>
-                        <tbody>
-                        <?php foreach ($incarichi as $i): $giorni = days_until($i['scadenza_incarico']); ?>
-                            <tr class="row-<?= e($urgenza($giorni)) ?>">
-                                <td><a href="<?= e(url('immobili.view', ['id' => $i['id']])) ?>"><?= e($i['codice']) ?></a><div class="muted small"><?= e($i['titolo']) ?></div></td>
-                                <td><?= badge(days_label($giorni), $urgenza($giorni)) ?><div class="muted small"><?= fmt_date($i['scadenza_incarico']) ?></div></td>
-                            </tr>
-                        <?php endforeach ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif ?>
-        </div>
     </div>
 
     <div class="dash-side">

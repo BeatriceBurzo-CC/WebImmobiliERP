@@ -1,16 +1,4 @@
-<div class="page-header">
-    <h1>Attività</h1>
-    <a class="btn btn-primary" href="<?= e(url('attivita.form')) ?>">Nuova attività</a>
-</div>
-
-<form method="get" action="index.php" class="filters">
-    <input type="hidden" name="r" value="attivita">
-    <input type="search" name="q" placeholder="Cerca immobile, cliente, telefono…" value="<?= e(get_param('q')) ?>">
-    <select name="tipo_attivita"><?= select_options(opzioni('TIPO_ATTIVITA'), get_param('tipo_attivita'), 'Tutti i tipi') ?></select>
-    <select name="esito"><?= select_options(opzioni('ESITO'), get_param('esito'), 'Tutti gli esiti') ?></select>
-    <button type="submit" class="btn btn-light">Filtra</button>
-    <a href="<?= e(url('attivita')) ?>" class="btn btn-link">Azzera</a>
-</form>
+<?php require __DIR__.'/_testata.php'; ?>
 
 <div class="card">
     <?php if ($result['rows'] === []): ?>

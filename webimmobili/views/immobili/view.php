@@ -55,10 +55,10 @@ $colonne = array_filter($colonne, fn (string $html): bool => $html !== '');
 ?>
 <div class="page-header view-head">
     <div class="view-title">
-        <p class="muted small">Immobile <?= e($r['codice']) ?></p>
+        <p class="view-eyebrow">Immobile</p>
         <h1><?= e($r['titolo']) ?></h1>
-        <?php if ($indirizzo !== ''): ?><p class="view-address"><?= e($indirizzo) ?></p><?php endif ?>
-        <dl class="meta">
+        <?php if ($indirizzo !== ''): ?><p class="view-address"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><?= e($indirizzo) ?></p><?php endif ?>
+        <dl class="view-tags" aria-label="Dettagli immobile">
             <div><dt>Stato</dt><dd><?= badge($r['stato'], COLORI_STATO_IMMOBILE[$r['stato']] ?? 'gray') ?></dd></div>
             <?php if ($r['contratto']): ?><div><dt>Contratto</dt><dd><?= badge($r['contratto'], 'gray') ?></dd></div><?php endif ?>
             <?php if ($r['tipologia']): ?><div><dt>Tipologia</dt><dd><?= badge($r['tipologia'], 'gray') ?></dd></div><?php endif ?>
@@ -66,6 +66,7 @@ $colonne = array_filter($colonne, fn (string $html): bool => $html !== '');
     </div>
     <div class="quick-actions">
         <a class="btn btn-light" href="<?= e(url('immobili')) ?>">← Elenco immobili</a>
+        <a class="btn btn-light" href="<?= e(url('immobili.cartellone', ['id' => $r['id']])) ?>" target="_blank" rel="noopener">Cartellone</a>
         <a class="btn btn-primary" href="<?= e(url('immobili.form', ['id' => $r['id']])) ?>">Modifica</a>
     </div>
 </div>
@@ -179,7 +180,7 @@ $colonne = array_filter($colonne, fn (string $html): bool => $html !== '');
                         <span class="check-icon"><?= $ok ? '✔' : '✘' ?></span>
                         <span class="check-label"><?= e($label) ?></span>
                         <?php foreach ($files as $i => $d): ?>
-                            <a href="<?= e(url('documenti.download', ['id' => $d['id']])) ?>" target="_blank" rel="noopener" title="<?= e($d['nome_originale'] ?? '') ?>">Apri<?= count($files) > 1 ? ' '.($i + 1) : '' ?></a>
+                            <a href="<?= e(url('documenti.download', ['id' => $d['id']])) ?>" <?= viewer_attrs('documenti', 'documenti.download', $d) ?> title="<?= e($d['nome_originale'] ?? '') ?>">Apri<?= count($files) > 1 ? ' '.($i + 1) : '' ?></a>
                         <?php endforeach ?>
                     </li>
                 <?php endforeach ?>
@@ -191,7 +192,7 @@ $colonne = array_filter($colonne, fn (string $html): bool => $html !== '');
                         <li>
                             <span class="badge badge-gray"><?= e($d['categoria']) ?></span>
                             <span class="file-name"><?= e($d['nome_originale'] ?? '—') ?></span>
-                            <a href="<?= e(url('documenti.download', ['id' => $d['id']])) ?>" target="_blank" rel="noopener">Apri</a>
+                            <a href="<?= e(url('documenti.download', ['id' => $d['id']])) ?>" <?= viewer_attrs('documenti', 'documenti.download', $d) ?>>Apri</a>
                         </li>
                     <?php endforeach ?>
                 </ul>
@@ -206,4 +207,24 @@ $colonne = array_filter($colonne, fn (string $html): bool => $html !== '');
             ]) ?>
         </div>
     </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Foto</h2>
+        <a href="<?= e(url('immobili.form', ['id' => $r['id']]).'#foto') ?>">Gestisci</a>
+    </div>
+    <?php if ($foto === []): ?>
+        <p class="empty">Nessuna foto caricata.</p>
+    <?php else: ?>
+        <ul class="photo-grid">
+            <?php foreach ($foto as $f): ?>
+                <li>
+                    <a href="<?= e(url('foto.view', ['id' => $f['id']])) ?>" <?= viewer_attrs('foto', 'foto.view', $f) ?>>
+                        <img src="<?= e(url('foto.view', ['id' => $f['id']])) ?>" alt="<?= e($f['nome_originale'] ?? '') ?>" loading="lazy">
+                    </a>
+                </li>
+            <?php endforeach ?>
+        </ul>
+    <?php endif ?>
 </div>
