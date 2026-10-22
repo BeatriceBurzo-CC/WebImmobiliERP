@@ -4,7 +4,8 @@ Thumbs.db
 /.vscode
 /.idea
 *.xlsx
-/webimmobili/storage/documenti/*
+/webimmobili/storage/*
+!/webimmobili/storage/.htaccess
 /build/
 /node_modules/
 /webimmobili/public/dist/

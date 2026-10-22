@@ -70,6 +70,7 @@ Tutte le impostazioni sono in [webimmobili/config.php](webimmobili/config.php):
 | `db.name`          | nome del database                                                   |
 | `db.user` / `db.pass` | credenziali del database                                         |
 | `upload_dir`       | cartella dei documenti caricati                                     |
+| `foto_dir`         | cartella delle foto caricate (default nel file: `__DIR__.'/storage/foto'`) |
 | `upload_max_bytes` | dimensione massima per file (default 10 MB)                         |
 | `per_page`         | righe per pagina negli elenchi                                      |
 
@@ -126,10 +127,25 @@ Il trasferimento avviene esclusivamente tramite **Site Tools → Site → File M
 | `src/`                        | ✅ | ✅ | |
 | `views/`                      | ✅ | ✅ | |
 | `config.php`                  | ✅ | ❌ | sul server contiene le credenziali di produzione: **non sovrascriverlo** |
-| `storage/` (`.htaccess` + cartella `documenti/` vuota) | ✅ | ❌ | contiene i documenti caricati dagli utenti: **non sovrascrivere né cancellare** |
+| `storage/` (`.htaccess` + cartelle upload vuote) | ✅ | ❌ | contiene documenti e foto caricati dagli utenti: **non sovrascrivere né cancellare** |
 | `database/schema.sql`         | ❌ | ❌ | si importa da phpMyAdmin, non serve sul server |
 | `design-reference/`, `README.md`, `.git/`, `.gitignore`, `.gitattributes` | ❌ | ❌ | file di sviluppo |
 | Documenti di prova presenti in locale in `storage/documenti/` | ❌ | ❌ | |
+
+### Foto e documenti persistenti
+
+I contenuti di `webimmobili/storage/` sono esclusi da Git; resta versionato solo `.htaccess`, che blocca l'accesso diretto ai file. Le foto caricate dall'applicazione vengono salvate in `storage/foto/` (configurazione `foto_dir`), creata automaticamente al primo upload se PHP ha i permessi di scrittura. I riferimenti alle foto sono nella tabella `foto`; PHP serve le immagini agli utenti autenticati tramite la rotta `foto.view`.
+
+Per aggiornare un sito precedente alla funzione foto, prima di pubblicare il nuovo codice:
+
+1. Fai un backup del database e dello storage di produzione.
+2. In phpMyAdmin esegui il blocco `CREATE TABLE IF NOT EXISTS foto` presente nello schema aggiornato, senza importare i dati iniziali o modificare gli utenti esistenti. L'elenco immobili usa questa tabella anche quando non ci sono foto.
+3. Aggiungi al `config.php` del server la voce `'foto_dir' => __DIR__.'/storage/foto',`, senza sostituire le credenziali di produzione, e verifica che PHP possa scrivere nello storage.
+4. Se il sito precede anche le nuove liste, importa soltanto le voci `ASCENSORE`, `BOX_POSTO_AUTO` e `CLASSE_ENERGETICA` del blocco `INSERT IGNORE INTO opzioni` dello schema, oppure inseriscile da Impostazioni.
+
+Negli aggiornamenti carica il pacchetto `siteground-update` sopra i file esistenti, senza cancellare o sostituire l'intera installazione: lo storage e il database di produzione devono rimanere invariati. `.gitignore` riguarda solo Git, non protegge i file da cancellazioni via File Manager o da strumenti di sincronizzazione. Conserva un backup sia dello storage sia del database: per ripristinare le immagini servono entrambi. Le foto locali non vengono trasferite automaticamente sul sito.
+
+Se aggiorni invece un'installazione tramite Git, fai prima un backup: il commit che rimuove foto precedentemente tracciate puo' cancellare quelle stesse foto anche sul server. `.gitignore` non elimina le immagini dai vecchi commit: per rimuoverle anche dalla cronologia serve un intervento separato e coordinato sul repository.
 
 ### 1. Preparazione del piano (solo la prima volta)
 

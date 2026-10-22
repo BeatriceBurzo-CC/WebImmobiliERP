@@ -433,8 +433,10 @@ function validate_foto(array $files): array
 function store_foto(int $immobileId, array $files, int $userId): int
 {
     $dir = rtrim((string) config('foto_dir'), '/\\');
-    if (! is_dir($dir) && ! mkdir($dir, 0775, true) && ! is_dir($dir)) {
-        throw new RuntimeException('Impossibile creare la cartella delle foto.');
+    if ($dir === '' || (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir))) {
+        flash('error', 'Foto non caricate: la cartella delle foto non risulta disponibile. Contatta l\'amministratore per verificare configurazione e permessi.');
+
+        return 0;
     }
 
     $ordine = (int) fetch_value('SELECT COALESCE(MAX(ordine), -1) FROM foto WHERE immobile_id = ?', [$immobileId]);
@@ -442,7 +444,9 @@ function store_foto(int $immobileId, array $files, int $userId): int
     foreach ($files as $file) {
         $storedName = bin2hex(random_bytes(16)).'.'.strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
 
-        if (! move_uploaded_file($file['tmp_name'], $dir.DIRECTORY_SEPARATOR.$storedName)) {
+        if (! @move_uploaded_file($file['tmp_name'], $dir.DIRECTORY_SEPARATOR.$storedName)) {
+            flash('error', 'Foto "'.$file['name'].'" non caricata: impossibile salvare il file sul server. Riprova o contatta l\'amministratore.');
+
             continue;
         }
 

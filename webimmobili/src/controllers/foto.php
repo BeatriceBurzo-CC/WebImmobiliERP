@@ -36,7 +36,9 @@ function foto_upload(): void
         }
     } else {
         $saved = store_foto((int) $immobile['id'], $files, (int) $user['id']);
-        flash('success', $saved === 1 ? 'Foto caricata.' : "{$saved} foto caricate.");
+        if ($saved > 0) {
+            flash('success', $saved === 1 ? 'Foto caricata.' : "{$saved} foto caricate.");
+        }
     }
 
     redirect('immobili.form', ['id' => $immobile['id']]);
