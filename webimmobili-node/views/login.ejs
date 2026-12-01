@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Accedi - WEB IMMOBILI</title><link rel="stylesheet" href="/assets/style.css"></head>
+<body class="guest"><main class="guest-box">
+    <div class="guest-header"><img src="/images/logo-primario.png" alt="WEB IMMOBILI"></div>
+    <form method="post" action="/login" class="card form-stack">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+        <label>Email <input type="email" name="email" value="<%= email %>" required autofocus autocomplete="username"></label>
+        <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+        <button type="submit" class="btn btn-primary btn-block">Accedi</button>
+    </form>
+</main></body></html>

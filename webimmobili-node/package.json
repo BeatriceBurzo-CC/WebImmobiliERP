@@ -1,0 +1,40 @@
+{
+  "name": "webimmobili-node",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "db:check": "node dist/check-db.js",
+    "db:create-user": "node dist/create-user.js",
+    "db:import-mysql": "node dist/import-mysql-cli.js",
+    "db:import-json": "node dist/import-json-cli.js",
+    "db:backup-sqlite": "node dist/backup-sqlite-cli.js",
+    "db:check-files": "node dist/check-files-cli.js",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:mysql": "npm run build && node --test tests/mysql.integration.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.2.0",
+    "ejs": "^7.0.2",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
+    "express-session": "^1.19.0",
+    "multer": "^2.5.0",
+    "mysql2": "^3.14.0"
+  },
+  "devDependencies": {
+    "@types/ejs": "^3.1.5",
+    "@types/express": "^5.0.0",
+    "@types/express-session": "^1.19.0",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
