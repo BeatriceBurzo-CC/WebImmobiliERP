@@ -146,7 +146,12 @@ export function createApp(database: Database, secret: string, options: AppOption
             else next();
         }, mediaRouter(database, section));
     }
-    app.use((_error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+    app.use((error: unknown, request: Request, response: Response, _next: NextFunction) => {
+        const code = error instanceof Error && 'code' in error && typeof error.code === 'string'
+            && /^(?:ER_|SQLITE_|ECONN|ETIMEDOUT)[A-Z0-9_]{0,60}$/.test(error.code) ? error.code : 'INTERNAL_ERROR';
+        const route = request.path === '/login' ? '/login' : 'altra rotta';
+        console.error(`Errore ${request.method} ${route}: ${code}`);
+        if (response.headersSent) { response.destroy(); return; }
         response.status(500).send('Errore interno.');
     });
     return app;

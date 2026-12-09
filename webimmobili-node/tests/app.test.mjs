@@ -11,6 +11,12 @@ test('la configurazione usa i valori locali e valida le porte', () => {
     assert.equal(serverConfig({}).host, '127.0.0.1');
     assert.equal(databaseConfig({}).database, 'webimmobili');
     assert.equal(databaseConfig({ DB_PORT: '3307' }).port, 3307);
+    assert.deepEqual(databaseConfig({ DB_TLS: 'verify', DB_HOST: 'mysql.example.test' }).ssl, { rejectUnauthorized: true, verifyIdentity: true });
+    assert.equal(databaseConfig({ DB_TLS: 'verify', DB_HOST: 'mysql.example.test' }).allowPublicKeyRetrieval, undefined);
+    assert.throws(() => databaseConfig({ DB_TLS: 'verify', DB_HOST: '127.0.0.1' }), /hostname/);
+    assert.throws(() => databaseConfig({ DB_TLS: 'insecure' }), /DB_TLS/);
+    assert.throws(() => databaseConfig({ DB_TLS_CA_PATH: 'relative.pem' }), /DB_TLS_CA_PATH/);
+    assert.throws(() => databaseConfig({ DB_SERVER_PUBLIC_KEY_PATH: 'relative.pem' }), /DB_SERVER_PUBLIC_KEY_PATH/);
     assert.equal(databaseBackend({}), 'sqlite');
     assert.equal(databaseBackend({ DB_DRIVER: 'mysql' }), 'mysql');
     assert.equal(sqlitePath({}), './storage/webimmobili.sqlite');
@@ -104,5 +110,5 @@ test('il server rifiuta configurazioni di produzione incomplete e indirizzi di s
     assert.match(production.stderr, /SESSION_SECRET/);
     const external = spawnSync(process.execPath, ['dist/index.js'], { env: { ...process.env, NODE_ENV: 'development', HOST: '0.0.0.0' }, encoding: 'utf8' });
     assert.notEqual(external.status, 0);
-    assert.match(external.stderr, /solo su localhost/);
+    assert.match(external.stderr, /LOCALHOST_ONLY/);
 });

@@ -58,6 +58,16 @@ Per esportazioni oltre 64 MB, oppure se e disponibile un server MySQL di prova, 
 
 I vecchi URL PHP di visualizzazione vengono reindirizzati alle nuove pagine; vecchi form e POST non sono supportati.
 
+## Connessione MySQL sicura
+
+Se si usa MySQL e compare `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`, il server richiede uno scambio di chiave per autenticare l'utente. Il driver non recupera automaticamente una chiave non verificata. Richiedere al provider una delle seguenti configurazioni, senza disattivare la verifica dei certificati:
+
+- **TLS verificato:** impostare `DB_TLS=verify` e `DB_HOST` al nome DNS riportato nel certificato del server MySQL. Se la CA non e gia attendibile nel sistema, impostare `DB_TLS_CA_PATH` al percorso assoluto del certificato CA fornito dal provider. `DB_TLS=verify` non accetta un indirizzo IP come host.
+- **Socket Unix locale:** impostare `DB_SOCKET_PATH` al percorso assoluto indicato dal provider se l'app puo accedere in modo sicuro al socket. In produzione `DB_HOST` deve comunque essere valorizzato. Non combinare il socket con `DB_TLS=verify`.
+- **Chiave RSA fissata:** impostare `DB_SERVER_PUBLIC_KEY_PATH` al percorso assoluto della chiave pubblica del server ottenuta e verificata tramite il provider. Questa protegge lo scambio della password, ma **non cifra le query o i dati**: usarla solo su un collegamento locale fidato.
+
+Le opzioni sono configurabili tramite variabili d'ambiente. Non impostare `NODE_TLS_REJECT_UNAUTHORIZED=0` e non consentire il recupero automatico della chiave su un collegamento non verificato. Il supporto TLS e socket del piano SiteGround e la connessione MySQL effettiva non sono ancora stati verificati in questo ambiente.
+
 ## Backup e ripristino SQLite
 
 Per una copia coerente di database **e** allegati, ferma tutte le istanze dell'app e mantienile ferme fino al completamento. Il comando usa l'API di backup SQLite, verifica integrita e relazioni, copia gli allegati referenziati ed esclude sessioni e contatori di accesso. La cartella di destinazione deve essere privata, separata dalle sorgenti e **non deve esistere**.
