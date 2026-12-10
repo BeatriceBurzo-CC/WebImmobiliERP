@@ -59,7 +59,7 @@ export function clientiRouter(database: Database) {
         const client = await findClient(database, id);
         if (!client || !id) { response.status(404).send('Cliente non trovato.'); return; }
         const properties = await database.all('SELECT * FROM immobili WHERE cliente_id = ? ORDER BY codice', [id]);
-        const activities = await database.all('SELECT a.*, i.codice FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id WHERE a.cliente_id = ? ORDER BY a.data DESC, a.id DESC', [id]);
+        const activities = await database.all('SELECT a.*, i.titolo AS immobile_titolo FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id WHERE a.cliente_id = ? ORDER BY a.data DESC, a.id DESC', [id]);
         response.render('layout', { title: clientName(client), page: 'clienti/view', client, properties, activities });
     });
     router.post('/save', async (request: Request, response: Response) => {

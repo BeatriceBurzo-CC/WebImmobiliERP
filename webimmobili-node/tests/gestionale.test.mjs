@@ -12,7 +12,10 @@ test('scadenze, attivita, calendario e liste configurabili', async () => {
         const deadline = (await app.database.all('SELECT * FROM scadenze'))[0];
         response = await app.request('/scadenze?q=WEB-2026');
         assert.equal(response.status, 200);
-        assert.match(await response.text(), /APE/);
+        const deadlines = await response.text();
+        assert.match(deadlines, /APE/);
+        assert.match(deadlines, new RegExp(`<a href="/immobili/${property.insertId}">Casa</a>`));
+        assert.doesNotMatch(deadlines, /WEB-2026-001/);
         response = await app.request('/scadenze/save', { _csrf: app.csrf, id: String(deadline.id), immobile_id: String(property.insertId), tipo_scadenza: 'APE', data: '2026-12-02', completata: '1' });
         assert.equal(response.status, 302);
         assert.equal((await app.database.all('SELECT completata FROM scadenze WHERE id = ?', [deadline.id]))[0].completata, 1);
@@ -25,10 +28,14 @@ test('scadenze, attivita, calendario e liste configurabili', async () => {
         assert.match(calendar, /Visita/);
         assert.match(calendar, /Richiamo: /);
         response = await app.request('/attivita?vista=lista&q=Maria');
-        assert.match(await response.text(), /Visita/);
+        const activities = await response.text();
+        assert.match(activities, /Visita/);
+        assert.match(activities, new RegExp(`<a href="/immobili/${property.insertId}">Casa</a>`));
         response = await app.request('/opzioni/save', { _csrf: app.csrf, categoria: 'STATO', valore: 'Nuovo stato', ordine: '20' });
         assert.equal(response.status, 302);
         const option = (await app.database.all('SELECT * FROM opzioni WHERE valore = ?', ['Nuovo stato']))[0];
+        response = await app.request('/opzioni?categoria=STATO');
+        assert.match(await response.text(), /<td>0<\/td>/);
         response = await app.request('/opzioni/save', { _csrf: app.csrf, categoria: 'STATO', valore: 'Nuovo stato', ordine: '20' });
         assert.equal(response.status, 400);
         response = await app.request(`/opzioni/${option.id}/delete`, { _csrf: app.csrf });

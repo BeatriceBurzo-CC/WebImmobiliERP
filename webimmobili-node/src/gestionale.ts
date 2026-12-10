@@ -67,7 +67,7 @@ export function gestionaleRouter(database: Database, section: Section) {
         const page = Math.max(1, Math.min(100000, Math.floor(Number(request.query.page) || 1)));
         const currentPage = Math.min(page, Math.max(1, Math.ceil(total / 25)));
         const calendar = section === 'attivita' && request.query.vista !== 'lista';
-        const allowed = section === 'opzioni' ? { categoria: 'categoria', ordine: 'ordine' } : section === 'scadenze' ? { data: 'data', immobile_id: '(SELECT codice FROM immobili WHERE id = scadenze.immobile_id)' } : { data: 'data', immobile_id: '(SELECT codice FROM immobili WHERE id = attivita.immobile_id)', prossimo_richiamo: 'prossimo_richiamo' };
+        const allowed = section === 'opzioni' ? { categoria: 'categoria', ordine: 'ordine' } : section === 'scadenze' ? { data: 'data', immobile_id: '(SELECT titolo FROM immobili WHERE id = scadenze.immobile_id)' } : { data: 'data', immobile_id: '(SELECT titolo FROM immobili WHERE id = attivita.immobile_id)', prossimo_richiamo: 'prossimo_richiamo' };
         const sort = resolveSort(request.query, allowed, section === 'opzioni' ? 'categoria' : 'data', section === 'attivita' ? 'desc' : 'asc');
         let rows: SqlRow[];
         let month = typeof request.query.mese === 'string' && /^\d{4}-\d{2}$/.test(request.query.mese) && validDate(`${request.query.mese}-01`) ? request.query.mese : today().slice(0, 7);

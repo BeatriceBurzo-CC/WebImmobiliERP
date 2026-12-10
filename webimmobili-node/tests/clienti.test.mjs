@@ -18,8 +18,13 @@ test('gestione clienti, ricerca e collegamenti agli immobili', async () => {
         const location = response.headers.get('location');
         const clientId = Number(location.split('/').pop());
         assert.equal((await app.database.all('SELECT cliente_id FROM immobili WHERE id = ?', [property.insertId]))[0].cliente_id, clientId);
+        await app.database.run('INSERT INTO attivita (immobile_id, cliente_id, data, tipo_attivita) VALUES (?, ?, ?, ?)', [property.insertId, clientId, '2000-01-01', 'Telefonata']);
         response = await app.request(location);
-        assert.match(await response.text(), /Mario Rossi/);
+        const clientPage = await response.text();
+        assert.match(clientPage, /Mario Rossi/);
+        assert.match(clientPage, /view-tags/);
+        assert.match(clientPage, new RegExp(`<a href="/immobili/${property.insertId}">Casa</a>`));
+        assert.doesNotMatch(clientPage, /WEB-2026-001/);
         response = await app.request('/clienti?q=Mario');
         assert.match(await response.text(), /Mario Rossi/);
         response = await app.request('/clienti/save', { _csrf: app.csrf, id: String(clientId), tipo_cliente: 'Azienda', ragione_sociale: '<script>test</script>' });
