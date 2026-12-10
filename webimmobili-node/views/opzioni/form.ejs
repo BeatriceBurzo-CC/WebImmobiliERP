@@ -1,0 +1,27 @@
+<%
+const r = opzione;
+%><div class="page-header">
+    <div>
+        <p class="breadcrumb"><a href="/opzioni">Liste (Impostazioni)</a> / <%= isEdit ? 'Modifica' : 'Nuova' %></p>
+        <h1><%= title %></h1>
+    </div>
+    <% if (isEdit) { %>
+        <%- deleteButton(csrf, '/opzioni/' + r.id + '/delete') %>
+    <% } %>
+</div>
+
+<form method="post" action="/opzioni/save" class="card narrow">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (isEdit) { %><input type="hidden" name="id" value="<%= r.id %>"><% } %>
+
+    <div class="form-stack">
+        <%- selectField(r, errors, 'categoria', 'Categoria', categorie, 'required') %>
+        <%- inputField(r, errors, 'valore', 'Valore', 'text', 'required maxlength="255"') %>
+        <%- inputField(r, errors, 'ordine', 'Ordine', 'number', 'required min="0" step="1"') %>
+    </div>
+
+    <div class="form-actions">
+        <a href="/opzioni" class="btn btn-light">Annulla</a>
+        <button type="submit" class="btn btn-primary">Salva</button>
+    </div>
+</form>

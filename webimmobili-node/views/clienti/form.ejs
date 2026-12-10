@@ -1,8 +1,110 @@
-<div class="page-header"><h1><%= client.id ? clientName(client) : 'Nuovo cliente' %></h1><% if (client.id) { %><form method="post" action="/clienti/<%= client.id %>/delete" data-confirm="Confermi l'eliminazione? L'operazione non è reversibile."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger-link">Elimina cliente</button></form><% } %></div>
-<% if (errors.length) { %><div class="alert alert-error" role="alert"><% for (const error of errors) { %><div><%= error %></div><% } %></div><% } %>
-<form method="post" action="/clienti/save"><input type="hidden" name="_csrf" value="<%= csrf %>"><% if (client.id) { %><input type="hidden" name="id" value="<%= client.id %>"><% } %>
-<section class="card"><h2>Anagrafica</h2><div class="grid-3"><label class="field"><span>Tipo cliente</span><select name="tipo_cliente" data-tipo-cliente required><option <%= client.tipo_cliente === 'Persona' ? 'selected' : '' %>>Persona</option><option <%= client.tipo_cliente === 'Azienda' ? 'selected' : '' %>>Azienda</option></select></label>
-<% for (const [field, label, show] of [['nome','Nome','Persona'],['cognome','Cognome','Persona'],['ragione_sociale','Ragione sociale','Azienda'],['codice_fiscale','Codice fiscale',''],['partita_iva','Partita IVA','Azienda']]) { %><label class="field" <% if (show) { %>data-show-for="<%= show %>" <%= client.tipo_cliente !== show ? 'hidden' : '' %><% } %>><span><%= label %></span><input name="<%= field %>" maxlength="255" value="<%= client[field] || '' %>"></label><% } %>
-<label class="field span-3"><span>Immobili collegati</span><select name="immobili_ids" multiple size="6"><% for (const property of properties) { %><option value="<%= property.id %>" <%= selectedIds.includes(Number(property.id)) ? 'selected' : '' %>><%= property.codice %> — <%= property.titolo %></option><% } %></select></label></div></section>
-<section class="card"><h2>Contatti</h2><div class="grid-3"><% for (const [field,label,type] of [['email','Email','email'],['telefono','Telefono','tel'],['telefono_secondario','Telefono secondario','tel'],['indirizzo','Indirizzo','text'],['citta','Città','text'],['cap','CAP','text']]) { %><label class="field"><span><%= label %></span><input type="<%= type %>" name="<%= field %>" maxlength="255" value="<%= client[field] || '' %>"></label><% } %></div></section>
-<section class="card"><h2>Note</h2><label class="field"><span>Note</span><textarea name="note" rows="6"><%= client.note || '' %></textarea></label></section><div class="form-actions sticky"><a class="btn btn-light" href="<%= client.id ? '/clienti/' + client.id : '/clienti' %>">Annulla</a><button class="btn btn-primary">Salva</button></div></form>
+<%
+const r = client;
+const back = '/clienti/' + (r.id || 0) + '/edit';
+const isAzienda = (r.tipo_cliente ?? 'Persona') === 'Azienda';
+const query = params => '?' + new URLSearchParams(params).toString();
+%><div class="page-header">
+    <div>
+        <p class="breadcrumb"><a href="/clienti">Clienti</a> / <%= isEdit ? nominativo(r) : 'Nuovo' %></p>
+        <h1><%= isEdit ? nominativo(r) : 'Nuovo cliente' %></h1>
+    </div>
+    <% if (isEdit) { %>
+        <%- deleteButton(csrf, '/clienti/' + r.id + '/delete', null, 'Elimina cliente') %>
+    <% } %>
+</div>
+
+<form method="post" action="/clienti/save" data-tipo-cliente-form>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (isEdit) { %><input type="hidden" name="id" value="<%= r.id %>"><% } %>
+
+    <section class="card">
+        <h2>Anagrafica</h2>
+        <div class="grid-3">
+            <%- selectField(r, errors, 'tipo_cliente', 'Tipo cliente', tipi, 'required data-tipo-cliente') %>
+            <div data-show-for="Persona"<%- isAzienda ? ' hidden' : '' %>><%- inputField(r, errors, 'nome', 'Nome', 'text', 'maxlength="255"') %></div>
+            <div data-show-for="Persona"<%- isAzienda ? ' hidden' : '' %>><%- inputField(r, errors, 'cognome', 'Cognome', 'text', 'maxlength="255"') %></div>
+            <div data-show-for="Azienda"<%- isAzienda ? '' : ' hidden' %>><%- inputField(r, errors, 'ragione_sociale', 'Ragione sociale', 'text', 'maxlength="255"') %></div>
+            <%- inputField(r, errors, 'codice_fiscale', 'Codice fiscale', 'text', 'maxlength="255"') %>
+            <div data-show-for="Azienda"<%- isAzienda ? '' : ' hidden' %>><%- inputField(r, errors, 'partita_iva', 'Partita IVA', 'text', 'maxlength="255"') %></div>
+            <label class="field span-3<%= errors.immobili_ids ? ' has-error' : '' %>">
+                <span>Immobili collegati</span>
+                <select name="immobili_ids[]" multiple size="6"><%- selectOptions(immobiliOptions, immobiliIds, null) %></select>
+                <%- fieldError(errors, 'immobili_ids') %>
+                <small class="help">Puoi collegare uno o più immobili a questo cliente (Ctrl/Cmd + clic per selezioni multiple).</small>
+            </label>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Contatti</h2>
+        <div class="grid-3">
+            <%- inputField(r, errors, 'email', 'Email', 'email', 'maxlength="255"') %>
+            <%- inputField(r, errors, 'telefono', 'Telefono', 'tel', 'maxlength="255"') %>
+            <%- inputField(r, errors, 'telefono_secondario', 'Telefono secondario', 'tel', 'maxlength="255"') %>
+            <%- inputField(r, errors, 'indirizzo', 'Indirizzo', 'text', 'maxlength="255"') %>
+            <%- inputField(r, errors, 'citta', 'Città', 'text', 'maxlength="255"') %>
+            <%- inputField(r, errors, 'cap', 'CAP', 'text', 'maxlength="255"') %>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Note</h2>
+        <%- inputField(r, errors, 'note', 'Note', 'textarea') %>
+    </section>
+
+    <div class="form-actions sticky">
+        <a href="<%= isEdit ? '/clienti/' + r.id : '/clienti' %>" class="btn btn-light">Annulla</a>
+        <button type="submit" class="btn btn-primary"><%= isEdit ? 'Salva modifiche' : 'Crea cliente' %></button>
+    </div>
+</form>
+
+<% if (isEdit) { %>
+    <section class="card">
+        <div class="card-header"><h2>Immobili collegati</h2></div>
+        <% if (!immobiliCollegati.length) { %>
+            <p class="empty">Nessun immobile collegato.</p>
+        <% } else { %>
+            <table class="table">
+                <thead><tr><th>Codice</th><th>Nome immobile</th><th>Stato</th><th>Comune</th><th class="num">Prezzo richiesto</th><th></th></tr></thead>
+                <tbody>
+                <% for (const i of immobiliCollegati) { %>
+                    <tr>
+                        <td><%= i.codice %></td>
+                        <td><%= i.titolo %></td>
+                        <td><%- badge(i.stato, COLORI_STATO_IMMOBILE[i.stato] ?? 'gray') %></td>
+                        <td><%= i.comune ?? '—' %></td>
+                        <td class="num"><%= fmtMoney(i.prezzo_richiesto) %></td>
+                        <td class="actions"><a href="/immobili/<%= i.id %>/edit">Modifica</a></td>
+                    </tr>
+                <% } %>
+                </tbody>
+            </table>
+        <% } %>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h2>Attività collegate</h2>
+            <a class="btn btn-light" href="/attivita/new<%= query({ cliente_id: r.id, back }) %>">Nuova attività</a>
+        </div>
+        <% if (!attivitaCollegate.length) { %>
+            <p class="empty">Nessuna attività collegata.</p>
+        <% } else { %>
+            <table class="table">
+                <thead><tr><th>Data</th><th>Tipo attività</th><th>Immobile</th><th>Esito</th><th>Prossimo richiamo</th><th></th></tr></thead>
+                <tbody>
+                <% for (const a of attivitaCollegate) { %>
+                    <tr>
+                        <td><%= fmtDate(a.data) %></td>
+                        <td><%= a.tipo_attivita %></td>
+                        <td><%= a.codice ?? '—' %></td>
+                        <td><%- badge(a.esito, COLORI_ESITO[a.esito] ?? 'gray') %></td>
+                        <td><%= fmtDate(a.prossimo_richiamo) %></td>
+                        <td class="actions"><a href="/attivita/<%= a.id %>/edit<%= query({ back }) %>">Modifica</a></td>
+                    </tr>
+                <% } %>
+                </tbody>
+            </table>
+        <% } %>
+    </section>
+<% } %>

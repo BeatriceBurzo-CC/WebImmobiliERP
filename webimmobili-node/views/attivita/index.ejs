@@ -1,0 +1,44 @@
+<%- include('_testata') %>
+
+<div class="card">
+    <% if (!result.rows.length) { %>
+        <p class="empty">Non sono presenti attività.</p>
+    <% } else { %>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th><%- sortHeader('Data', 'data', sort, query) %></th>
+                    <th><%- sortHeader('Immobile', 'immobile', sort, query) %></th>
+                    <th>Tipo attività</th>
+                    <th>Cliente</th>
+                    <th>Contatto</th>
+                    <th>Telefono</th>
+                    <th>Esito</th>
+                    <th><%- sortHeader('Prossimo richiamo', 'prossimo_richiamo', sort, query) %></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <% for (const a of result.rows) { %>
+                    <tr>
+                        <td><%= fmtDate(a.data) %></td>
+                        <td><% if (a.immobile_id) { %><a href="/immobili/<%= a.immobile_id %>"><%= a.immobile_titolo %></a><% } else { %>—<% } %></td>
+                        <td><%= a.tipo_attivita %></td>
+                        <td><% if (a.cliente_id) { %><a href="/clienti/<%= a.cliente_id %>"><%= nominativo(a) %></a><% } else { %>—<% } %></td>
+                        <td><%= a.cliente_contatto ?? '—' %></td>
+                        <td><%= a.telefono ?? '—' %></td>
+                        <td><%- badge(a.esito, COLORI_ESITO[a.esito] ?? 'gray') %></td>
+                        <td class="<%= a.prossimo_richiamo && a.prossimo_richiamo < today ? 'text-danger' : '' %>"><%= fmtDate(a.prossimo_richiamo) %></td>
+                        <td class="actions">
+                            <a href="/attivita/<%= a.id %>/edit?back=<%= encodeURIComponent(currentUrl) %>">Modifica</a>
+                            <%- deleteButton(csrf, '/attivita/' + a.id + '/delete', currentUrl) %>
+                        </td>
+                    </tr>
+                <% } %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+    <%- paginationLinks(result, query) %>
+</div>

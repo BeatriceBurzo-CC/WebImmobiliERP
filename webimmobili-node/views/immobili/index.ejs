@@ -1,3 +1,64 @@
-<div class="page-header"><h1>Immobili</h1><a class="btn btn-primary" href="/immobili/new">Nuovo immobile</a></div>
-<form class="filters" method="get"><input type="search" name="q" value="<%= query %>" placeholder="Cerca codice, nome, cliente, comune…"><% for (const [field, category, label] of [['stato','STATO','Tutti gli stati'],['tipologia','TIPOLOGIA','Tutte le tipologie'],['contratto','CONTRATTO','Tutti i contratti']]) { %><select name="<%= field %>"><option value=""><%= label %></option><% for (const option of options.filter(item => item.categoria === category)) { %><option value="<%= option.valore %>" <%= filters[field] === option.valore ? 'selected' : '' %>><%= option.valore %></option><% } %></select><% } %><button class="btn btn-light">Filtra</button><a class="btn btn-link" href="/immobili">Azzera</a></form>
-<div class="card list-wide"><% if (!properties.length) { %><p class="empty">Non ci sono immobili al momento.</p><% } else { %><div class="table-wrap"><table class="table"><thead><tr><th>Nome immobile</th><th>Cliente</th><th>Stato</th><th>Tipologia</th><th>Comune</th><% for (const [field,label] of [['prezzo_richiesto','Prezzo'],['superficie_mq','Mq'],['scadenza_incarico','Scad. incarico'],['updated_at','Aggiornato']]) { %><th><a href="<%= queryLink(filters, {sort:field,dir:sort.key === field && sort.direction === 'asc' ? 'desc' : 'asc',page:null}) %>"><%= label %><%= sort.key === field ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : '' %></a></th><% } %><th></th></tr></thead><tbody><% for (const property of properties) { %><tr><td><a class="row-photo" href="/immobili/<%= property.id %>"><% if (property.foto_id) { %><img class="thumb" src="/foto/<%= property.foto_id %>" alt=""><% } else { %><span class="thumb thumb-empty"></span><% } %><strong><%= property.titolo %></strong></a></td><td><%= property.tipo_cliente === 'Azienda' ? property.ragione_sociale : [property.nome, property.cognome].filter(Boolean).join(' ') || '—' %></td><td><%= property.stato || '—' %></td><td><%= property.tipologia || '—' %></td><td><%= property.zona_comune || '—' %></td><td><%= property.prezzo_richiesto ?? '—' %></td><td><%= property.superficie_mq ?? '—' %></td><td><%= property.scadenza_incarico || '—' %></td><td><%= property.updated_at %></td><td><a href="/immobili/<%= property.id %>/edit">Modifica</a></td></tr><% } %></tbody></table></div><% } %><%- include('../pagination', {currentPage, pages, filters, queryLink}) %></div>
+<div class="page-header">
+    <h1>Immobili</h1>
+    <a class="btn btn-primary" href="/immobili/new">Nuovo immobile</a>
+</div>
+
+<form method="get" action="/immobili" class="filters">
+    <input type="search" name="q" placeholder="Cerca codice, nome, cliente, comune…" value="<%= q %>">
+    <select name="stato"><%- selectOptions(stati, current.stato, 'Tutti gli stati') %></select>
+    <select name="tipologia"><%- selectOptions(tipologie, current.tipologia, 'Tutte le tipologie') %></select>
+    <select name="contratto"><%- selectOptions(contratti, current.contratto, 'Tutti i contratti') %></select>
+    <button type="submit" class="btn btn-light">Filtra</button>
+    <a href="/immobili" class="btn btn-link">Azzera</a>
+</form>
+
+<div class="card list-wide">
+    <% if (!result.rows.length) { %>
+        <p class="empty">Non ci sono immobili al momento.</p>
+    <% } else { %>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Nome immobile</th>
+                    <th>Cliente</th>
+                    <th>Stato</th>
+                    <th>Tipologia</th>
+                    <th>Comune</th>
+                    <th class="num"><%- sortHeader('Prezzo richiesto', 'prezzo_richiesto', sort, query) %></th>
+                    <th class="num"><%- sortHeader('Mq', 'superficie_mq', sort, query) %></th>
+                    <th><%- sortHeader('Scad. incarico', 'scadenza_incarico', sort, query) %></th>
+                    <th><%- sortHeader('Aggiornato', 'updated_at', sort, query) %></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <% for (const i of result.rows) { %>
+                    <tr>
+                        <td title="<%= i.titolo %>">
+                            <a class="row-photo" href="/immobili/<%= i.id %>">
+                                <% if (i.foto_id) { %>
+                                    <img class="thumb" src="/foto/<%= i.foto_id %>" alt="" loading="lazy">
+                                <% } else { %>
+                                    <span class="thumb thumb-empty" aria-hidden="true"></span>
+                                <% } %>
+                                <strong><%= i.titolo %></strong>
+                            </a>
+                        </td>
+                        <td><% if (i.cliente_id) { %><a href="/clienti/<%= i.cliente_id %>"><%= nominativo(i) %></a><% } else { %>—<% } %></td>
+                        <td><%- badge(i.stato, COLORI_STATO_IMMOBILE[i.stato] ?? 'gray') %></td>
+                        <td><%= i.tipologia ?? '—' %></td>
+                        <td><%= i.comune ?? '—' %></td>
+                        <td class="num"><%= fmtMoney(i.prezzo_richiesto) %></td>
+                        <td class="num"><%= fmtNumber(i.superficie_mq, 2) %></td>
+                        <td><%= fmtDate(i.scadenza_incarico) %></td>
+                        <td class="muted small"><%= fmtDatetime(i.updated_at) %></td>
+                        <td class="actions"><a href="/immobili/<%= i.id %>/edit">Modifica</a></td>
+                    </tr>
+                <% } %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+    <%- paginationLinks(result, query) %>
+</div>

@@ -3,9 +3,10 @@ import { constants } from 'node:fs';
 import { chmod, copyFile, lstat, mkdir, open, rename, unlink } from 'node:fs/promises';
 import { basename, extname, resolve } from 'node:path';
 import { Router } from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Request, Response } from 'express';
 import multer from 'multer';
 import type { Database, SqlRow } from './database.ts';
+import { flash } from './view-helpers.ts';
 
 type Section = 'documenti' | 'foto';
 const categories: Record<string, string> = { APE: 'APE', PLANIMETRIA: 'PLANIMETRIE', ATTO_PROVENIENZA: 'DOCUMENTI PROPRIETA', INCARICO_FIRMATO: 'INCARICO', VISURA_CATASTALE: 'VISURE E CATASTO', CONFORMITA_URBANISTICA: 'CONFORMITA URBANISTICA' };
@@ -45,6 +46,77 @@ async function syncStatuses(database: Database, id: number): Promise<void> {
 }
 async function findMedia(database: Database, section: Section, id: number | null): Promise<SqlRow | undefined> {
     return id ? (await database.all(`SELECT * FROM ${section} WHERE id = ?`, [id]))[0] : undefined;
+}
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const incomingStorage = multer.diskStorage({
+    destination: (_request, file, callback) => {
+        const directory = resolve(root(file.fieldname.startsWith('foto') ? 'foto' : 'documenti'), '.incoming');
+        mkdir(directory, { recursive: true, mode: 0o700 }).then(() => callback(null, directory)).catch(error => callback(error, directory));
+    },
+    filename: (_request, _file, callback) => callback(null, randomBytes(24).toString('hex')),
+});
+const propertyFormParser = multer({ storage: incomingStorage, defParamCharset: 'utf8', limits: { fileSize: MAX_UPLOAD_BYTES, files: 40, fields: 80, fieldSize: 70 * 1024 } })
+    .fields([{ name: 'documenti[]', maxCount: 20 }, { name: 'foto[]', maxCount: 20 }]);
+
+export type FormFiles = { documenti: Express.Multer.File[]; foto: Express.Multer.File[] };
+
+// Legge il form immobile (testo e allegati); un errore di caricamento diventa un messaggio per il campo allegati.
+export function parsePropertyForm(request: Request, response: Response): Promise<{ files: FormFiles; error: string | null }> {
+    return new Promise((resolvePromise, reject) => {
+        propertyFormParser(request, response, error => {
+            const grouped = (request.files ?? {}) as Record<string, Express.Multer.File[]>;
+            const files = { documenti: grouped['documenti[]'] ?? [], foto: grouped['foto[]'] ?? [] };
+            if (error instanceof multer.MulterError) resolvePromise({ files, error: error.code === 'LIMIT_FILE_SIZE' ? 'Un file supera la dimensione massima di 10 MB.' : 'Caricamento non valido: troppi file o campi.' });
+            else if (error) reject(error);
+            else resolvePromise({ files, error: null });
+        });
+    });
+}
+
+export async function discardUploads(files: Express.Multer.File[]): Promise<void> {
+    await Promise.allSettled(files.map(file => unlink(file.path)));
+}
+
+export async function validateMedia(section: Section, files: Express.Multer.File[]): Promise<string[]> {
+    const errors: string[] = [];
+    for (const file of files) {
+        const name = basename(file.originalname.replaceAll('\\', '/'));
+        const extension = extname(name).toLowerCase();
+        if (file.size > MAX_UPLOAD_BYTES) { errors.push(`«${name}»: supera la dimensione massima di 10 MB.`); continue; }
+        const detected = await fileMime(file.path);
+        const valid = Boolean(mimeTypes[extension] && mimeTypes[extension] === detected && (section === 'foto' ? detected !== 'application/pdf' : detected !== 'image/webp'));
+        if (!valid) errors.push(section === 'foto' ? `«${name}»: sono ammesse solo immagini JPG, PNG o WEBP.` : `«${name}»: sono ammessi solo file PDF, JPG o PNG.`);
+        else if (section === 'documenti' && !category(name)) errors.push(`«${name}»: il nome deve terminare con un suffisso valido (_APE, _PLANIMETRIA, _ATTO_PROVENIENZA, _INCARICO_FIRMATO, _VISURA_CATASTALE, _CONFORMITA_URBANISTICA).`);
+    }
+    return errors;
+}
+
+// Salva file gia validati; in caso di errore rimuove quanto scritto e propaga l'eccezione.
+export async function storeMedia(database: Database, section: Section, id: number, files: Express.Multer.File[], userId: number): Promise<number> {
+    const written: string[] = [];
+    try {
+        await database.transaction(async transaction => {
+            const current = section === 'foto' ? (await transaction.all('SELECT MAX(ordine) AS massimo FROM foto WHERE immobile_id = ?', [id]))[0] : undefined;
+            let order = Number(current?.massimo ?? -1);
+            for (const file of files) {
+                const extension = extname(file.originalname).toLowerCase();
+                const stored = `${randomBytes(16).toString('hex')}${extension}`;
+                const path = resolve(root(section), stored);
+                await copyFile(file.path, path, constants.COPYFILE_EXCL);
+                written.push(path);
+                await chmod(path, 0o600);
+                const original = basename(file.originalname.replaceAll('\\', '/')).slice(0, 255);
+                if (section === 'foto') await transaction.run('INSERT INTO foto (immobile_id, percorso_file, nome_originale, ordine, caricato_da_id) VALUES (?, ?, ?, ?, ?)', [id, stored, original, ++order, userId]);
+                else await transaction.run('INSERT INTO documenti (immobile_id, categoria, percorso_file, nome_originale, caricato_da_id) VALUES (?, ?, ?, ?, ?)', [id, category(original)!, stored, original, userId]);
+            }
+            if (section === 'documenti') await syncStatuses(transaction, id);
+        });
+    } catch (error) {
+        await Promise.allSettled(written.map(path => unlink(path)));
+        throw error;
+    }
+    return files.length;
 }
 
 export async function deleteProperty(database: Database, id: number): Promise<void> {
@@ -104,38 +176,15 @@ export function mediaRouter(database: Database, section: Section) {
     });
     router.post('/upload/:propertyId', upload.array('files', 6), async (request, response) => {
         const files = request.files as Express.Multer.File[];
-        const written: string[] = [];
         try {
             const id = parseId(request.params.propertyId);
             if (!id || !(await database.all('SELECT id FROM immobili WHERE id = ?', [id])).length) { response.status(404).send('Immobile non trovato.'); return; }
             if (!files?.length) { response.status(400).send('Seleziona almeno un file.'); return; }
-            const validated = await Promise.all(files.map(async file => {
-                const extension = extname(file.originalname).toLowerCase();
-                const detected = await fileMime(file.path);
-                const itemCategory = section === 'documenti' ? category(file.originalname) : undefined;
-                return { file, extension, itemCategory, valid: Boolean(mimeTypes[extension] && mimeTypes[extension] === detected && (section === 'foto' ? detected !== 'application/pdf' : detected !== 'image/webp' && itemCategory)) };
-            }));
-            if (validated.some(item => !item.valid)) { response.status(400).send('Tipo file o suffisso documento non valido.'); return; }
-            await database.transaction(async transaction => {
-                const current = section === 'foto' ? (await transaction.all('SELECT MAX(ordine) AS massimo FROM foto WHERE immobile_id = ?', [id]))[0] : undefined;
-                let order = Number(current?.massimo ?? -1);
-                for (const item of validated) {
-                    const stored = `${randomBytes(16).toString('hex')}${item.extension}`;
-                    const path = resolve(root(section), stored);
-                    await copyFile(item.file.path, path, constants.COPYFILE_EXCL);
-                    written.push(path);
-                    await chmod(path, 0o600);
-                    const original = basename(item.file.originalname.replaceAll('\\', '/')).slice(0, 255);
-                    if (section === 'foto') await transaction.run('INSERT INTO foto (immobile_id, percorso_file, nome_originale, ordine, caricato_da_id) VALUES (?, ?, ?, ?, ?)', [id, stored, original, ++order, Number(response.locals.user.id)]);
-                    else await transaction.run('INSERT INTO documenti (immobile_id, categoria, percorso_file, nome_originale, caricato_da_id) VALUES (?, ?, ?, ?, ?)', [id, item.itemCategory!, stored, original, Number(response.locals.user.id)]);
-                }
-                if (section === 'documenti') await syncStatuses(transaction, id);
-            });
-        } catch (error) {
-            await Promise.allSettled(written.map(path => unlink(path)));
-            throw error;
+            const errors = await validateMedia(section, files);
+            if (errors.length) { response.status(400).send(errors.join(' ')); return; }
+            await storeMedia(database, section, id, files, Number(response.locals.user.id));
         } finally {
-            await Promise.allSettled((files ?? []).map(file => unlink(file.path)));
+            await discardUploads(files ?? []);
         }
         response.sendStatus(204);
     });
@@ -145,7 +194,8 @@ export function mediaRouter(database: Database, section: Section) {
         if (!item) { response.status(404).send('Foto non trovata.'); return; }
         const minimum = (await database.all('SELECT MIN(ordine) AS minimo FROM foto WHERE immobile_id = ?', [Number(item.immobile_id)]))[0];
         await database.run('UPDATE foto SET ordine = ? WHERE id = ?', [Number(minimum?.minimo ?? 0) - 1, Number(item.id)]);
-        response.redirect(`/immobili/${item.immobile_id}`);
+        flash(request, 'success', 'Foto di copertina aggiornata.');
+        response.redirect(`/immobili/${item.immobile_id}/edit`);
     });
     router.post('/:id/delete', async (request, response) => {
         const item = await findMedia(database, section, parseId(request.params.id));
@@ -158,7 +208,8 @@ export function mediaRouter(database: Database, section: Section) {
         if (path) {
             try { await unlink(path); } catch (error) { if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error; }
         }
-        response.redirect(`/immobili/${item.immobile_id}`);
+        flash(request, 'success', section === 'foto' ? 'Foto eliminata.' : 'Documento eliminato.');
+        response.redirect(`/immobili/${item.immobile_id}/edit`);
     });
     const uploadError: ErrorRequestHandler = (error, _request, response, next) => {
         if (error instanceof multer.MulterError) { response.status(400).send('Caricamento non valido: massimo 6 file da 10 MB ciascuno.'); return; }

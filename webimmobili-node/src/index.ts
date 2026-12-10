@@ -44,7 +44,7 @@ async function start(): Promise<void> {
             for (const key of [...backendKeys, 'DOCUMENT_DIR', 'PHOTO_DIR']) {
                 if (!process.env[key]) throw startupError(`MISSING_${key}`);
             }
-            const publicPaths = [fileURLToPath(new URL('../public/', import.meta.url)), fileURLToPath(new URL('../../webimmobili/public/', import.meta.url))];
+            const publicPaths = [fileURLToPath(new URL('../../webimmobili/public/', import.meta.url))];
             stage = 'cartella_documenti_o_asset';
             await validateStoragePaths([process.env.DOCUMENT_DIR!], publicPaths);
             stage = 'cartella_foto_o_asset';

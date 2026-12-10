@@ -14,7 +14,7 @@ for (const key of ['SOURCE_DB_HOST', 'SOURCE_DB_NAME', 'SOURCE_DB_USER']) {
     if (!process.env[key]) throw new Error(`Configurazione sorgente mancante: ${key}.`);
 }
 if (process.env.SOURCE_DB_PASSWORD === undefined) throw new Error('Configurazione sorgente mancante: SOURCE_DB_PASSWORD.');
-const publicPaths = [fileURLToPath(new URL('../public/', import.meta.url)), fileURLToPath(new URL('../../webimmobili/public/', import.meta.url))];
+const publicPaths = [fileURLToPath(new URL('../../webimmobili/public/', import.meta.url))];
 await validateStoragePaths([dirname(destination)], publicPaths);
 const file = await open(destination, 'wx', 0o600);
 await file.close();

@@ -1,5 +1,171 @@
-<div class="page-header"><div><h1>Ciao, <%= user.name %></h1></div><div class="quick-actions"><a class="btn btn-primary" href="/immobili/new">+ Immobile</a><a class="btn btn-light" href="/clienti/new">+ Cliente</a><a class="btn btn-light" href="/attivita/new">+ Attività</a></div></div>
-<div class="stats"><a class="stat stat-primary" href="/immobili"><span class="stat-label">Portafoglio attivo</span><span class="stat-value"><%= summary.totale || 0 %></span><span class="stat-desc"><%= summary.acquisiti || 0 %> acquisiti negli ultimi 30 giorni</span></a><a class="stat stat-success" href="/immobili"><span class="stat-label">Valore richiesto</span><span class="stat-value"><%= Number(summary.valore || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) %></span></a><a class="stat stat-warning" href="/scadenze"><span class="stat-label">Incarichi da rinnovare</span><span class="stat-value"><%= Number(renewal.scaduti || 0) + Number(renewal.imminenti || 0) %></span><span class="stat-desc"><%= renewal.scaduti || 0 %> scaduti, <%= renewal.imminenti || 0 %> entro 30 giorni</span></a><a class="stat stat-warning" href="/attivita"><span class="stat-label">Richiami da fare</span><span class="stat-value"><%= Number(recallCounts.ritardo || 0) + Number(recallCounts.oggi || 0) %></span><span class="stat-desc"><%= recallCounts.ritardo || 0 %> in ritardo, <%= recallCounts.oggi || 0 %> per oggi</span></a></div>
-<div class="dash-grid"><div class="dash-main"><div class="card"><div class="card-header"><h2>Scadenze entro 30 giorni</h2><a href="/scadenze?completata=0">Vedi tutte</a></div><% if (!upcoming.length) { %><p class="empty">Nessuna scadenza imminente.</p><% } else { %><div class="table-wrap"><table class="table"><thead><tr><th>Immobile</th><th>Tipo</th><th>Data</th><th>Priorità</th></tr></thead><tbody><% for (const item of upcoming) { %><tr><td><a href="/immobili/<%= item.immobile_id %>"><%= item.titolo %></a></td><td><%= item.tipo_scadenza %></td><td><%= item.data %></td><td><%= item.priorita || '—' %></td></tr><% } %></tbody></table></div><% } %></div>
-<div class="card"><div class="card-header"><h2>Richiami clienti</h2><a href="/attivita?vista=lista">Vedi tutte</a></div><% if (!reminders.length) { %><p class="empty">Nessun richiamo nei prossimi 7 giorni.</p><% } else { %><div class="table-wrap"><table class="table"><thead><tr><th>Cliente</th><th>Immobile</th><th>Ultimo contatto</th><th>Richiamo</th></tr></thead><tbody><% for (const item of reminders) { %><tr><td><%= item.tipo_cliente === 'Azienda' ? item.ragione_sociale : [item.nome,item.cognome].filter(Boolean).join(' ') || item.cliente_contatto || '—' %></td><td><% if (item.immobile_id && item.immobile_titolo) { %><a href="/immobili/<%= item.immobile_id %>"><%= item.immobile_titolo %></a><% } else { %>—<% } %></td><td><%= item.data %></td><td><a href="/attivita/<%= item.id %>/edit"><%= item.prossimo_richiamo %></a></td></tr><% } %></tbody></table></div><% } %></div></div>
-<div class="dash-side"><div class="card"><h2>Immobili per stato</h2><% if (!states.length) { %><p class="empty">Nessun immobile inserito.</p><% } else { %><ul class="legend"><% for (const item of states) { %><li><a href="/immobili?stato=<%= encodeURIComponent(item.stato || '') %>"><%= item.stato || 'Non indicato' %></a><b><%= item.totale %></b></li><% } %></ul><% } %></div><div class="card"><h2>Documenti</h2><% if (!docs.length) { %><p class="empty">Nessun immobile attivo.</p><% } else { %><ul class="legend"><% for (const item of docs) { %><li><span><%= item.stato_documenti || 'Non indicato' %></span><b><%= item.totale %></b></li><% } %></ul><% } %></div><div class="card"><h2>Comuni con più immobili</h2><ul class="legend"><% for (const item of zones) { %><li><span><%= item.zona %></span><b><%= item.totale %></b></li><% } %></ul><% if (!zones.length) { %><p class="empty">Nessun dato sul comune.</p><% } %></div><div class="card"><h2>Ultime attività</h2><ul class="timeline"><% for (const item of recent) { %><li><a href="/attivita/<%= item.id %>/edit"><%= item.tipo_attivita %></a><div class="muted small"><%= item.data %> · <%= item.esito || '—' %><%= item.immobile_titolo ? ' · ' + item.immobile_titolo : '' %></div></li><% } %></ul><% if (!recent.length) { %><p class="empty">Nessuna attività registrata.</p><% } %></div></div></div>
+<%
+const urgenza = giorni => giorni < 0 ? 'danger' : (giorni <= 7 ? 'warning' : 'gray');
+const alertAttivi = alert.filter(item => item.n > 0);
+const maxZona = Math.max(1, ...perZona.map(item => Number(item.n)));
+const pctDoc = documenti.totale > 0 ? Math.round(documenti.completi / documenti.totale * 100) : 0;
+const round2 = value => Math.round(value * 100) / 100;
+%><div class="page-header">
+    <div>
+        <h1>Ciao, <%= user.name %></h1>
+        <p class="muted"><%= saluto %></p>
+    </div>
+    <div class="quick-actions">
+        <a class="btn btn-primary" href="/immobili/new">+ Immobile</a>
+        <a class="btn btn-light" href="/clienti/new">+ Cliente</a>
+        <a class="btn btn-light" href="/attivita/new">+ Attività</a>
+    </div>
+</div>
+
+<% if (alertAttivi.length) { %>
+    <div class="alert-strip">
+        <strong>Da fare oggi</strong>
+        <% for (const item of alertAttivi) { %>
+            <a class="chip" href="<%= item.href %>"><b><%= Number(item.n) %></b> <%= item.n === 1 ? item.one : item.many %></a>
+        <% } %>
+    </div>
+<% } %>
+
+<div class="stats">
+    <% for (const kpi of kpis) { %>
+        <a class="stat stat-<%= kpi.color %>" href="<%= kpi.href %>">
+            <span class="stat-label"><%= kpi.label %></span>
+            <span class="stat-value"><%= kpi.value %></span>
+            <% if (kpi.desc) { %><span class="stat-desc"><%= kpi.desc %></span><% } %>
+        </a>
+    <% } %>
+</div>
+
+<div class="dash-grid">
+    <div class="dash-main">
+        <div class="card" id="scadenze">
+            <div class="card-header">
+                <h2>Scadenze entro 30 giorni</h2>
+                <a href="/scadenze?completata=0">Vedi tutte</a>
+            </div>
+            <% if (!prossimeScadenze.length) { %>
+                <p class="empty">Nessuna scadenza imminente.</p>
+            <% } else { %>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Immobile</th><th>Tipo</th><th>Quando</th><th>Priorità</th></tr></thead>
+                        <tbody>
+                        <% for (const s of prossimeScadenze) { const giorni = daysUntil(s.data); %>
+                            <tr class="row-<%= urgenza(giorni) %>">
+                                <td><a href="/immobili/<%= s.immobile_id %>"><%= s.titolo %></a></td>
+                                <td><%= s.tipo_scadenza %></td>
+                                <td><%- badge(daysLabel(giorni), urgenza(giorni)) %><div class="muted small"><%= fmtDate(s.data) %></div></td>
+                                <td><%- badge(s.priorita, COLORI_PRIORITA[s.priorita] ?? 'gray') %></td>
+                            </tr>
+                        <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="card" id="richiami">
+            <div class="card-header">
+                <h2>Richiami clienti</h2>
+                <a href="/attivita?esito=Da+fare">Vedi tutte</a>
+            </div>
+            <% if (!richiami.length) { %>
+                <p class="empty">Nessun richiamo da fare nei prossimi 7 giorni.</p>
+            <% } else { %>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Cliente</th><th>Immobile</th><th>Ultimo contatto</th><th>Richiamo</th></tr></thead>
+                        <tbody>
+                        <% for (const r of richiami) { const giorni = daysUntil(r.prossimo_richiamo); %>
+                            <tr class="row-<%= urgenza(giorni) %>">
+                                <td>
+                                    <% if (r.cliente_id) { %><a href="/clienti/<%= r.cliente_id %>"><%= clientName(r) %></a><% } else { %><%= clientName(r) %><% } %>
+                                    <div class="muted small"><%= r.telefono ?? '' %></div>
+                                </td>
+                                <td><% if (r.immobile_id) { %><a href="/immobili/<%= r.immobile_id %>"><%= r.immobile_titolo %></a><% } else { %>—<% } %></td>
+                                <td><%= fmtDate(r.data) %><div class="muted small"><%= r.tipo_attivita %></div></td>
+                                <td><%- badge(daysLabel(giorni), urgenza(giorni)) %></td>
+                            </tr>
+                        <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        </div>
+    </div>
+
+    <div class="dash-side">
+        <div class="card">
+            <h2>Immobili per stato</h2>
+            <% if (totaleImmobili === 0) { %>
+                <p class="empty">Nessun immobile inserito.</p>
+            <% } else { %>
+                <div class="segbar" role="img" aria-label="Distribuzione degli immobili per stato">
+                    <% for (const s of stati) { %>
+                        <span class="seg seg-<%= s.color %>" style="width: <%= round2(s.n / totaleImmobili * 100) %>%" title="<%= s.label + ': ' + s.n %>"></span>
+                    <% } %>
+                </div>
+                <ul class="legend">
+                    <% for (const s of stati) { %>
+                        <li>
+                            <a href="/immobili?stato=<%= encodeURIComponent(s.label).replaceAll('%20', '+') %>"><span class="dot seg-<%= s.color %>"></span><%= s.label %></a>
+                            <b><%= fmtNumber(s.n) %></b>
+                        </li>
+                    <% } %>
+                </ul>
+            <% } %>
+        </div>
+
+        <div class="card" id="documenti">
+            <h2>Documenti</h2>
+            <% if (documenti.totale === 0) { %>
+                <p class="empty">Nessun immobile attivo.</p>
+            <% } else { %>
+                <p class="progress-label"><b><%= documenti.completi %></b> su <%= documenti.totale %> immobili attivi con documenti completi</p>
+                <div class="progress"><span style="width: <%= pctDoc %>%"></span></div>
+                <ul class="legend">
+                    <li><span><span class="dot seg-success"></span>Completi</span><b><%= documenti.completi %></b></li>
+                    <li><span><span class="dot seg-warning"></span>Da verificare</span><b><%= documenti.da_verificare %></b></li>
+                    <li><span><span class="dot seg-danger"></span>Mancanti</span><b><%= documenti.mancanti %></b></li>
+                </ul>
+            <% } %>
+        </div>
+
+        <div class="card">
+            <h2>Comuni con più immobili</h2>
+            <% if (!perZona.length) { %>
+                <p class="empty">Nessun dato sul comune.</p>
+            <% } else { %>
+                <ul class="bars">
+                    <% for (const z of perZona) { %>
+                        <li>
+                            <span class="bar-label"><%= z.label %></span>
+                            <span class="bar"><span style="width: <%= Math.round(z.n / maxZona * 100) %>%"></span></span>
+                            <b><%= Number(z.n) %></b>
+                        </li>
+                    <% } %>
+                </ul>
+            <% } %>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Ultime attività</h2>
+                <a href="/attivita">Vedi tutte</a>
+            </div>
+            <% if (!ultimeAttivita.length) { %>
+                <p class="empty">Nessuna attività registrata.</p>
+            <% } else { %>
+                <ul class="timeline">
+                    <% for (const a of ultimeAttivita) { %>
+                        <li>
+                            <div><b><%= a.tipo_attivita %></b> <%- badge(a.esito, COLORI_ESITO[a.esito] ?? 'gray') %></div>
+                            <div class="muted small">
+                                <%= fmtDate(a.data) %> · <%= clientName(a) %><%= a.immobile_titolo ? ' · ' + a.immobile_titolo : '' %>
+                            </div>
+                        </li>
+                    <% } %>
+                </ul>
+            <% } %>
+        </div>
+    </div>
+</div>

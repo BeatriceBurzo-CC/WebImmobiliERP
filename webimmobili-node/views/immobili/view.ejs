@@ -1,6 +1,225 @@
-<div class="page-header"><div><p class="muted small"><%= property.codice %></p><h1><%= property.titolo %></h1><p><%= [property.indirizzo, property.zona_comune].filter(Boolean).join(', ') %></p></div><div class="quick-actions"><a class="btn btn-light" href="/immobili">Elenco immobili</a><a class="btn btn-light" href="/immobili/<%= property.id %>/cartellone">Cartellone</a><a class="btn btn-primary" href="/immobili/<%= property.id %>/edit">Modifica</a></div></div>
-<div class="card"><div class="card-header"><h2>Stato documenti</h2><span><%= property.stato_documenti || 'Mancanti' %></span></div><ul class="checklist compact"><% for (const [field,label] of [['ape','APE'],['planimetria','Planimetria'],['atto_provenienza','Atto di provenienza'],['incarico_firmato','Incarico firmato'],['visura_catastale','Visura catastale'],['conformita_urbanistica','Conformità urbanistica']]) { const complete = property[field] === 'Completi'; %><li class="<%= complete ? 'ok' : 'ko' %>"><span class="check-label"><%= label %></span><span class="check-state"><%= complete ? 'Completi' : 'Mancanti' %></span></li><% } %></ul></div>
-<% if (property.pubblicato_portali || listingUrl) { %><div class="card"><h2>Pubblicazione</h2><dl class="info"><% if (property.pubblicato_portali) { %><div><dt>Sui portali</dt><dd><%= property.pubblicato_portali %></dd></div><% } %><% if (listingUrl) { %><div><dt>Annuncio</dt><dd><a href="<%= listingUrl %>" target="_blank" rel="noopener noreferrer">Apri annuncio</a></dd></div><% } %></dl></div><% } %>
-<div class="dash-grid"><div class="dash-main"><div class="card"><h2>Dati immobile</h2><dl class="info"><% for (const [field,label] of [['stato','Stato'],['contratto','Contratto'],['tipologia','Tipologia'],['prezzo_richiesto','Prezzo richiesto'],['prezzo_pubblicato','Prezzo pubblicato'],['superficie_mq','Superficie mq'],['locali','Locali'],['camere','Camere'],['bagni','Bagni'],['piano','Piano'],['ascensore','Ascensore'],['box_posto_auto','Box / Posto auto'],['classe_energetica','Classe energetica'],['data_acquisizione','Data acquisizione'],['scadenza_incarico','Scadenza incarico']]) { if (property[field] !== null && property[field] !== '') { %><div><dt><%= label %></dt><dd><%= property[field] %></dd></div><% } } %></dl></div>
-<div class="card"><div class="card-header"><h2>Scadenze</h2><a href="/scadenze/new?immobile_id=<%= property.id %>">Nuova scadenza</a></div><% if (!deadlines.length) { %><p class="empty">Nessuna scadenza.</p><% } else { %><table class="table"><thead><tr><th>Tipo</th><th>Data</th><th>Priorità</th><th>Completata</th></tr></thead><tbody><% for (const item of deadlines) { %><tr><td><a href="/scadenze/<%= item.id %>/edit"><%= item.tipo_scadenza %></a></td><td><%= item.data %></td><td><%= item.priorita || '—' %></td><td><%= item.completata ? 'Sì' : 'No' %></td></tr><% } %></tbody></table><% } %></div><div class="card"><div class="card-header"><h2>Attività</h2><a href="/attivita/new?immobile_id=<%= property.id %>">Nuova attività</a></div><% if (!activities.length) { %><p class="empty">Nessuna attività.</p><% } else { %><table class="table"><tbody><% for (const item of activities.slice(0,10)) { %><tr><td><%= item.data %></td><td><a href="/attivita/<%= item.id %>/edit"><%= item.tipo_attivita %></a></td><td><%= item.esito || '—' %></td></tr><% } %></tbody></table><% } %></div><% if (property.note) { %><div class="card"><h2>Note</h2><p class="note-text"><%= property.note %></p></div><% } %></div>
-<div class="dash-side"><div class="card"><h2>Proprietario e contatti</h2><dl class="info"><% for (const [field,label] of [['proprietario','Proprietario'],['telefono','Telefono'],['email','Email'],['referente_nota','Referente']]) { if (property[field]) { %><div><dt><%= label %></dt><dd><%= property[field] %></dd></div><% } } %><% if (client) { %><div><dt>Cliente</dt><dd><a href="/clienti/<%= client.id %>"><%= client.tipo_cliente === 'Azienda' ? client.ragione_sociale : [client.nome,client.cognome].filter(Boolean).join(' ') %></a></dd></div><% } %></dl></div><div class="card"><h2>Documenti</h2><p>Stato: <%= property.stato_documenti || 'Mancanti' %></p><% if (!documents.length) { %><p class="empty">Nessun documento.</p><% } else { %><ul class="files"><% for (const document of documents) { %><li><span><%= document.categoria %></span> <a href="/documenti/<%= document.id %>"><%= document.nome_originale || 'Apri' %></a> <a href="/documenti/<%= document.id %>?download=1">Scarica</a><form method="post" action="/documenti/<%= document.id %>/delete" class="inline" data-confirm="Eliminare il documento?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger-link">Elimina</button></form></li><% } %></ul><% } %><form method="post" action="/documenti/upload/<%= property.id %>" enctype="multipart/form-data" data-upload><input type="hidden" name="_csrf" value="<%= csrf %>"><label class="field"><span>Documenti PDF, JPG o PNG</span><input type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png" required></label><button type="submit" class="btn btn-light">Carica documenti</button></form></div><div class="card"><h2>Foto</h2><% if (!photos.length) { %><p class="empty">Nessuna foto.</p><% } else { %><ul class="photo-grid"><% for (const [index,photo] of photos.entries()) { %><li><a href="/foto/<%= photo.id %>"><img src="/foto/<%= photo.id %>" alt="<%= photo.nome_originale || '' %>"></a><div class="photo-actions"><% if (!index) { %><span class="badge badge-primary">Copertina</span><% } else { %><form method="post" action="/foto/<%= photo.id %>/cover"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-light">Usa come copertina</button></form><% } %><form method="post" action="/foto/<%= photo.id %>/delete" data-confirm="Eliminare la foto?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-danger-link">Elimina</button></form></div></li><% } %></ul><% } %><form method="post" action="/foto/upload/<%= property.id %>" enctype="multipart/form-data" data-upload><input type="hidden" name="_csrf" value="<%= csrf %>"><label class="field"><span>Foto JPG, PNG o WEBP</span><input type="file" name="files" multiple accept=".jpg,.jpeg,.png,.webp" required></label><button type="submit" class="btn btn-light">Carica foto</button></form></div></div></div>
+<%
+const r = property;
+const testo = v => v === null || v === undefined || v === '' ? null : e(v);
+const urgenza = giorni => giorni < 0 ? 'danger' : (giorni <= 7 ? 'warning' : 'gray');
+const giorniIncarico = r.scadenza_incarico ? daysUntil(r.scadenza_incarico) : null;
+const formatMq = v => v === null || v === undefined ? null : fmtNumber(v, 2).replace(/0+$/, '').replace(/,$/, '');
+const mq = formatMq(r.superficie_mq);
+const mqCalpestabili = formatMq(r.superficie_calpestabile_mq);
+let superficie = null;
+if (mq !== null && mqCalpestabili !== null) superficie = e(mq) + ' m² (di cui calpestabile ' + e(mqCalpestabili) + ' m²)';
+else if (mq !== null) superficie = e(mq) + ' m²';
+else if (mqCalpestabili !== null) superficie = 'calpestabile ' + e(mqCalpestabili) + ' m²';
+
+const docCompleti = Object.keys(DOCUMENT_STATUS_LABELS).filter(campo => r[campo] === 'Completi').length;
+const docTotali = Object.keys(DOCUMENT_STATUS_LABELS).length;
+
+const indirizzo = [r.indirizzo, r.comune].filter(v => v !== null && v !== undefined && v !== '').join(', ');
+const telefono = r.telefono !== null && r.telefono !== undefined ? '<a href="tel:' + e(String(r.telefono).replace(/[^\d+]/g, '')) + '">' + e(r.telefono) + '</a>' : null;
+const mail = r.email !== null && r.email !== undefined ? '<a href="mailto:' + e(r.email) + '">' + e(r.email) + '</a>' : null;
+const cliente = r.cliente_id ? '<a href="/clienti/' + e(r.cliente_id) + '">' + e(nominativo(r)) + '</a>' : null;
+const annuncio = r.link_annuncio !== null && r.link_annuncio !== undefined ? '<a href="' + e(r.link_annuncio) + '" target="_blank" rel="noopener">Apri annuncio</a>' : null;
+const attivitaRecenti = attivita.slice(0, 5);
+
+const icons = {
+    euro: '<path d="M18 6.5A7 7 0 1 0 18 17.5"/><path d="M4 10h10M4 14h10"/>',
+    area: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+    locali: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+    camere: '<path d="M3 18v-8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8M3 14h18M3 18v2M21 18v2"/><path d="M7 11h4"/>',
+    bagni: '<path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 3.5-1.3M7 19l-1 2M17 19l1 2"/>',
+    piano: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    box: '<path d="M3 13l2-5a2 2 0 0 1 2-1.5h10a2 2 0 0 1 2 1.5l2 5v4H3z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/>',
+    energia: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    ascensore: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 10l3-3 3 3M9 14l3 3 3-3"/>',
+    incarico: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+};
+const ico = (nome, size = 20) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[nome] + '</svg>';
+const classeEnergetica = /^[A-G]/i.test(String(r.classe_energetica ?? '')) ? String(r.classe_energetica)[0].toLowerCase() : 'x';
+
+const riga = (icona, etichetta, valore) => valore === null || valore === undefined || valore === '' ? '' : '<div><dt>' + ico(icona, 16) + e(etichetta) + '</dt><dd>' + valore + '</dd></div>';
+const numero = v => v === null || v === undefined ? null : e(String(parseInt(v, 10)));
+const ucfirst = text => text.charAt(0).toUpperCase() + text.slice(1);
+
+let colonne = {
+    Dimensioni: riga('area', 'Superficie', superficie) + riga('locali', 'Locali', numero(r.locali)) + riga('camere', 'Camere da letto', numero(r.camere)) + riga('bagni', 'Bagni', numero(r.bagni)),
+    Dotazioni: riga('piano', 'Piano', testo(r.piano)) + riga('ascensore', 'Ascensore', testo(r.ascensore)) + riga('box', 'Box / Posto auto', testo(r.box_posto_auto))
+        + riga('energia', 'Classe energetica', r.classe_energetica ? '<span class="energy energy-' + e(classeEnergetica) + '">' + e(r.classe_energetica) + '</span>' : null),
+    Incarico: riga('incarico', 'Scadenza', giorniIncarico !== null ? e(fmtDate(r.scadenza_incarico)) + ' ' + badge(ucfirst(daysLabel(giorniIncarico)), urgenza(giorniIncarico)) : null)
+        + riga('incarico', 'Acquisito il', r.data_acquisizione ? e(fmtDate(r.data_acquisizione)) : null),
+};
+colonne = Object.fromEntries(Object.entries(colonne).filter(([, html]) => html !== ''));
+%><div class="page-header view-head">
+    <div class="view-title">
+        <p class="view-eyebrow">Immobile</p>
+        <h1><%= r.titolo %></h1>
+        <% if (indirizzo !== '') { %><p class="view-address"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><%= indirizzo %></p><% } %>
+        <dl class="view-tags" aria-label="Dettagli immobile">
+            <div><dt>Stato</dt><dd><%- badge(r.stato, COLORI_STATO_IMMOBILE[r.stato] ?? 'gray') %></dd></div>
+            <% if (r.contratto) { %><div><dt>Contratto</dt><dd><%- badge(r.contratto, 'gray') %></dd></div><% } %>
+            <% if (r.tipologia) { %><div><dt>Tipologia</dt><dd><%- badge(r.tipologia, 'gray') %></dd></div><% } %>
+        </dl>
+    </div>
+    <div class="quick-actions">
+        <a class="btn btn-light" href="/immobili">← Elenco immobili</a>
+        <a class="btn btn-light" href="/immobili/<%= r.id %>/cartellone" target="_blank" rel="noopener">Cartellone</a>
+        <a class="btn btn-primary" href="/immobili/<%= r.id %>/edit">Modifica</a>
+    </div>
+</div>
+
+<% if ((r.prezzo_richiesto !== null && r.prezzo_richiesto !== undefined) || Object.keys(colonne).length) { %>
+    <div class="summary">
+        <% if (r.prezzo_richiesto !== null && r.prezzo_richiesto !== undefined) { %>
+            <section class="summary-col">
+                <h2 class="summary-title">Prezzo</h2>
+                <p class="price"><%= fmtMoney(r.prezzo_richiesto, 0) %></p>
+                <% if (r.prezzo_pubblicato !== null && r.prezzo_pubblicato !== undefined) { %><p class="muted small">Pubblicato a <%= fmtMoney(r.prezzo_pubblicato, 0) %></p><% } %>
+            </section>
+        <% } %>
+        <% for (const [titolo, righe] of Object.entries(colonne)) { %>
+            <section class="summary-col">
+                <h2 class="summary-title"><%= titolo %></h2>
+                <dl class="summary-list"><%- righe %></dl>
+            </section>
+        <% } %>
+    </div>
+<% } %>
+
+<div class="dash-grid">
+    <div class="dash-main">
+        <div class="card">
+            <h2>Proprietario e contatti</h2>
+            <%- infoList([
+                ['Proprietario', testo(r.proprietario)],
+                ['Cliente', cliente],
+                ['Telefono', telefono],
+                ['Email', mail],
+                ['Referente / nota', testo(r.referente_nota)],
+            ]) %>
+        </div>
+
+        <% if (r.note) { %>
+            <div class="card">
+                <h2>Note</h2>
+                <p class="note-text"><%- e(r.note).replace(/\r?\n/g, '<br />\n') %></p>
+            </div>
+        <% } %>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Scadenze</h2>
+                <a href="/immobili/<%= r.id %>/edit#scadenze">Gestisci</a>
+            </div>
+            <% if (!scadenze.length) { %>
+                <p class="empty">Nessuna scadenza.</p>
+            <% } else { %>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Tipo</th><th>Quando</th><th>Priorità</th></tr></thead>
+                        <tbody>
+                        <% for (const s of scadenze) { const giorni = daysUntil(s.data); %>
+                            <tr class="<%= s.completata ? '' : 'row-' + urgenza(giorni) %>">
+                                <td><%= s.tipo_scadenza %></td>
+                                <td>
+                                    <%- s.completata ? badge('Completata', 'success') : badge(daysLabel(giorni), urgenza(giorni)) %>
+                                    <div class="muted small"><%= fmtDate(s.data) %></div>
+                                </td>
+                                <td><%- badge(s.priorita, COLORI_PRIORITA[s.priorita] ?? 'gray') %></td>
+                            </tr>
+                        <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Ultime attività</h2>
+                <a href="/immobili/<%= r.id %>/edit#attivita">Gestisci</a>
+            </div>
+            <% if (!attivita.length) { %>
+                <p class="empty">Nessuna attività.</p>
+            <% } else { %>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Data</th><th>Tipo</th><th>Esito</th><th>Prossimo richiamo</th></tr></thead>
+                        <tbody>
+                        <% for (const a of attivitaRecenti) { %>
+                            <tr>
+                                <td><%= fmtDate(a.data) %></td>
+                                <td><%= a.tipo_attivita %><div class="muted small"><%= a.cliente_contatto ?? '' %></div></td>
+                                <td><%- badge(a.esito, COLORI_ESITO[a.esito] ?? 'gray') %></td>
+                                <td><%= fmtDate(a.prossimo_richiamo) %></td>
+                            </tr>
+                        <% } %>
+                        </tbody>
+                    </table>
+                </div>
+                <% if (attivita.length > attivitaRecenti.length) { %>
+                    <p class="muted small">e altre <%= attivita.length - attivitaRecenti.length %> attività meno recenti.</p>
+                <% } %>
+            <% } %>
+        </div>
+    </div>
+
+    <div class="dash-side">
+        <div class="card">
+            <h2>Documenti</h2>
+            <p class="progress-label"><b><%= docCompleti %> su <%= docTotali %></b> documenti completi</p>
+            <div class="progress"><span style="width: <%= Math.round(docCompleti / docTotali * 100) %>%"></span></div>
+            <ul class="checklist compact">
+                <% for (const [field, label] of Object.entries(DOCUMENT_STATUS_LABELS)) {
+                    const ok = r[field] === 'Completi';
+                    const files = documenti.filter(d => d.categoria === DOCUMENT_STATUS_FIELDS[field]); %>
+                    <li class="<%= ok ? 'ok' : 'ko' %>">
+                        <span class="check-icon"><%= ok ? '✔' : '✘' %></span>
+                        <span class="check-label"><%= label %></span>
+                        <% files.forEach((d, i) => { %>
+                            <a href="/documenti/<%= d.id %>" <%- viewerAttrs('documenti', '/documenti/' + d.id, d) %> title="<%= d.nome_originale ?? '' %>">Apri<%= files.length > 1 ? ' ' + (i + 1) : '' %></a>
+                        <% }) %>
+                    </li>
+                <% } %>
+            </ul>
+            <% const altri = documenti.filter(d => !Object.values(DOCUMENT_STATUS_FIELDS).includes(d.categoria)); %>
+            <% if (altri.length) { %>
+                <ul class="files">
+                    <% for (const d of altri) { %>
+                        <li>
+                            <span class="badge badge-gray"><%= d.categoria %></span>
+                            <span class="file-name"><%= d.nome_originale ?? '—' %></span>
+                            <a href="/documenti/<%= d.id %>" <%- viewerAttrs('documenti', '/documenti/' + d.id, d) %>>Apri</a>
+                        </li>
+                    <% } %>
+                </ul>
+            <% } %>
+        </div>
+
+        <div class="card">
+            <h2>Pubblicazione</h2>
+            <%- infoList([
+                ['Sui portali', r.pubblicato_portali ? badge(r.pubblicato_portali, r.pubblicato_portali === 'Sì' ? 'success' : 'gray') : null],
+                ['Annuncio', annuncio],
+            ]) %>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Foto</h2>
+        <a href="/immobili/<%= r.id %>/edit#foto">Gestisci</a>
+    </div>
+    <% if (!foto.length) { %>
+        <p class="empty">Nessuna foto caricata.</p>
+    <% } else { %>
+        <ul class="photo-grid">
+            <% for (const f of foto) { %>
+                <li>
+                    <a href="/foto/<%= f.id %>" <%- viewerAttrs('foto', '/foto/' + f.id, f) %>>
+                        <img src="/foto/<%= f.id %>" alt="<%= f.nome_originale ?? '' %>" loading="lazy">
+                    </a>
+                </li>
+            <% } %>
+        </ul>
+    <% } %>
+</div>

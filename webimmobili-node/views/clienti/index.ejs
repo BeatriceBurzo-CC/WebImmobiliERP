@@ -1,3 +1,49 @@
-<div class="page-header"><h1>Clienti</h1><a class="btn btn-primary" href="/clienti/new">Nuovo cliente</a></div>
-<form class="filters" method="get"><input type="search" name="q" value="<%= query %>" placeholder="Cerca nome, ragione sociale, telefono, email…"><select name="tipo_cliente"><option value="">Tutti i tipi</option><option <%= tipo === 'Persona' ? 'selected' : '' %>>Persona</option><option <%= tipo === 'Azienda' ? 'selected' : '' %>>Azienda</option></select><button class="btn btn-light">Filtra</button><a class="btn btn-link" href="/clienti">Azzera</a></form>
-<div class="card"><% if (!rows.length) { %><p class="empty">Non ci sono clienti al momento.</p><% } else { %><div class="table-wrap"><table class="table"><thead><tr><th><a href="<%= queryLink(filters, {sort:'nominativo',dir:sort.key === 'nominativo' && sort.direction === 'asc' ? 'desc' : 'asc',page:null}) %>">Cliente<%= sort.key === 'nominativo' ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : '' %></a></th><th>Tipo</th><th>Telefono</th><th>Email</th><th>Immobili</th><th>Attività</th><th><a href="<%= queryLink(filters, {sort:'updated_at',dir:sort.key === 'updated_at' && sort.direction === 'asc' ? 'desc' : 'asc',page:null}) %>">Aggiornato<%= sort.key === 'updated_at' ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : '' %></a></th><th></th></tr></thead><tbody><% for (const client of rows) { %><tr><td><a href="/clienti/<%= client.id %>"><strong><%= clientName(client) %></strong></a></td><td><%= client.tipo_cliente %></td><td><%= client.telefono || '—' %></td><td><%= client.email || '—' %></td><td><%= client.immobili_count %></td><td><%= client.attivita_count %></td><td><%= client.updated_at %></td><td><a href="/clienti/<%= client.id %>/edit">Modifica</a></td></tr><% } %></tbody></table></div><% } %><%- include('../pagination', {currentPage, pages, filters, queryLink}) %></div>
+<div class="page-header">
+    <h1>Clienti</h1>
+    <a class="btn btn-primary" href="/clienti/new">Nuovo cliente</a>
+</div>
+
+<form method="get" action="/clienti" class="filters">
+    <input type="search" name="q" placeholder="Cerca nome, ragione sociale, telefono, email…" value="<%= q %>">
+    <select name="tipo_cliente"><%- selectOptions(tipi, tipo, 'Tutti i tipi') %></select>
+    <button type="submit" class="btn btn-light">Filtra</button>
+    <a href="/clienti" class="btn btn-link">Azzera</a>
+</form>
+
+<div class="card">
+    <% if (!result.rows.length) { %>
+        <p class="empty">Non ci sono clienti al momento.</p>
+    <% } else { %>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th><%- sortHeader('Cliente', 'nominativo', sort, query) %></th>
+                    <th>Tipo</th>
+                    <th>Telefono</th>
+                    <th>Email</th>
+                    <th class="num">Immobili</th>
+                    <th class="num">Attività</th>
+                    <th><%- sortHeader('Aggiornato', 'updated_at', sort, query) %></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <% for (const c of result.rows) { %>
+                    <tr>
+                        <td><a href="/clienti/<%= c.id %>"><strong><%= nominativo(c) %></strong></a></td>
+                        <td><%- badge(c.tipo_cliente, c.tipo_cliente === 'Azienda' ? 'primary' : 'gray') %></td>
+                        <td><%= c.telefono ?? '—' %></td>
+                        <td><%= c.email ?? '—' %></td>
+                        <td class="num"><%= Number(c.immobili_count) %></td>
+                        <td class="num"><%= Number(c.attivita_count) %></td>
+                        <td class="muted small"><%= fmtDatetime(c.updated_at) %></td>
+                        <td class="actions"><a href="/clienti/<%= c.id %>/edit">Modifica</a></td>
+                    </tr>
+                <% } %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+    <%- paginationLinks(result, query) %>
+</div>

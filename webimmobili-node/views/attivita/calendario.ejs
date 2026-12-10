@@ -1,0 +1,115 @@
+<%- include('_testata') %>
+<%
+const mesi = ['', 'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+const giorniSett = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+const giorniEsteso = ['', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+const maxPerCella = 3;
+const oggi = today;
+const back = currentUrl;
+const qs = params => {
+    const search = new URLSearchParams(params).toString();
+    return search ? '?' + search : '';
+};
+const navUrl = extra => '/attivita' + qs({ ...filtri, ...extra });
+const meseCorrente = first.slice(0, 7);
+const monthNumber = date => Number(date.slice(5, 7));
+const dayNumber = date => Number(date.slice(8, 10));
+const formUrl = (id, extra) => '/attivita' + (id ? '/' + id + '/edit' : '/new') + qs(extra);
+const selFatte = days[giorno]?.fatte ?? [];
+const selRichiami = days[giorno]?.richiami ?? [];
+
+const chip = (a, richiamo) => {
+    const colore = richiamo ? 'warning' : (COLORI_ESITO[a.esito] ?? 'gray');
+    const testo = (richiamo ? '↻ ' : '') + a.tipo_attivita + (a.codice ? ' · ' + a.codice : '');
+    return '<a class="cal-chip cal-' + e(colore) + (richiamo ? ' cal-richiamo' : '') + '" title="' + e(testo) + '" href="' + e(formUrl(a.id, { back })) + '">' + e(testo) + '</a>';
+};
+
+const dayList = [];
+for (let date = gridStart; date <= gridEnd; ) {
+    dayList.push(date);
+    const next = new Date(date + 'T00:00:00Z');
+    next.setUTCDate(next.getUTCDate() + 1);
+    date = next.toISOString().slice(0, 10);
+}
+%>
+<% const dettaglio = (a, richiamo) => { %>
+    <li class="cal-item">
+        <div class="cal-item-head">
+            <strong><%= a.tipo_attivita %></strong>
+            <%- richiamo ? badge('Richiamo', 'warning') : badge(a.esito, COLORI_ESITO[a.esito] ?? 'gray') %>
+        </div>
+        <div class="muted small">
+            <% if (a.immobile_id) { %>Immobile: <a href="/immobili/<%= a.immobile_id %>"><%= a.codice %></a><br><% } %>
+            <% if (a.cliente_id) { %>Cliente: <a href="/clienti/<%= a.cliente_id %>"><%= nominativo(a) %></a><br><% } %>
+            <% if (a.cliente_contatto || a.telefono) { %>Contatto: <%= ((a.cliente_contatto ?? '') + ' ' + (a.telefono ?? '')).trim() %><br><% } %>
+            <% if (richiamo) { %>Attività del <%= fmtDate(a.data) %><br><% } else if (a.prossimo_richiamo) { %>Prossimo richiamo: <%= fmtDate(a.prossimo_richiamo) %><br><% } %>
+        </div>
+        <% if (a.note) { %><p class="cal-note"><%- e(a.note).replace(/\r?\n/g, '<br />\n') %></p><% } %>
+        <div class="actions">
+            <a href="<%= formUrl(a.id, { back }) %>">Modifica</a>
+            <%- deleteButton(csrf, '/attivita/' + a.id + '/delete', back) %>
+        </div>
+    </li>
+<% } %>
+<div class="cal-layout">
+    <div class="card cal-card">
+        <div class="cal-nav">
+            <a class="btn btn-light" href="<%= navUrl({ mese: previousMonth }) %>" aria-label="Mese precedente">‹</a>
+            <h2><%= mesi[monthNumber(first)] + ' ' + first.slice(0, 4) %></h2>
+            <a class="btn btn-light" href="<%= navUrl({ mese: nextMonth }) %>" aria-label="Mese successivo">›</a>
+            <a class="btn btn-link" href="<%= navUrl({}) %>">Oggi</a>
+        </div>
+
+        <div class="cal-legend small muted">
+            <span><i class="cal-dot cal-success"></i> Fatto</span>
+            <span><i class="cal-dot cal-warning"></i> Da fare</span>
+            <span><i class="cal-dot cal-gray"></i> Annullato / senza esito</span>
+            <span><i class="cal-dot cal-richiamo-dot"></i> ↻ Richiamo previsto</span>
+        </div>
+
+        <div class="cal-grid">
+            <% for (const g of giorniSett) { %><div class="cal-dow"><%= g %></div><% } %>
+            <% for (const data of dayList) {
+                const fuori = data.slice(0, 7) !== meseCorrente;
+                const eventi = [];
+                for (const a of days[data]?.fatte ?? []) eventi.push([a, false]);
+                for (const a of days[data]?.richiami ?? []) eventi.push([a, true]);
+                const classi = 'cal-day' + (fuori ? ' cal-out' : '') + (data === oggi ? ' cal-today' : '') + (data === giorno ? ' cal-selected' : ''); %>
+                <div class="<%= classi %>">
+                    <div class="cal-day-head">
+                        <a class="cal-num" href="<%= navUrl({ mese: meseCorrente, giorno: data }) %>"><%= dayNumber(data) %></a>
+                        <a class="cal-add" href="<%= formUrl(null, { data, back }) %>" title="Nuova attività il <%= fmtDate(data) %>">+</a>
+                    </div>
+                    <% for (const [a, rich] of eventi.slice(0, maxPerCella)) { %><%- chip(a, rich) %><% } %>
+                    <% if (eventi.length > maxPerCella) { %>
+                        <a class="cal-more" href="<%= navUrl({ mese: meseCorrente, giorno: data }) %>">+<%= eventi.length - maxPerCella %> altre</a>
+                    <% } %>
+                </div>
+            <% } %>
+        </div>
+    </div>
+
+    <aside class="card cal-side">
+        <div class="card-header">
+            <div>
+                <h2><%= giorniEsteso[weekday(giorno)] + ' ' + dayNumber(giorno) + ' ' + mesi[monthNumber(giorno)] %></h2>
+                <% if (giorno === oggi) { %><span class="muted small">Oggi</span><% } %>
+            </div>
+            <a class="btn btn-light" href="<%= formUrl(null, { data: giorno, back }) %>">Aggiungi</a>
+        </div>
+
+        <% if (!selFatte.length && !selRichiami.length) { %>
+            <p class="empty">Nessuna attività in questo giorno.</p>
+        <% } %>
+
+        <% if (selRichiami.length) { %>
+            <h3 class="cal-sub">Da fare / richiami</h3>
+            <ul class="cal-list"><% for (const a of selRichiami) { dettaglio(a, true); } %></ul>
+        <% } %>
+
+        <% if (selFatte.length) { %>
+            <h3 class="cal-sub">Attività del giorno</h3>
+            <ul class="cal-list"><% for (const a of selFatte) { dettaglio(a, false); } %></ul>
+        <% } %>
+    </aside>
+</div>

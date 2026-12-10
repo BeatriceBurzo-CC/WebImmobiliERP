@@ -1,6 +1,59 @@
-<!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><%= title %> - WEB IMMOBILI</title><link rel="stylesheet" href="/assets/style.css"><script src="/node-assets/app.js" defer></script></head>
-<body><div class="app"><aside class="sidebar" id="sidebar"><a class="brand" href="/"><img src="/images/logo-primario.png" alt="WEB IMMOBILI"></a><nav>
-<a href="/">Dashboard</a><a href="/immobili">Immobili</a><a href="/clienti">Clienti</a><a href="/scadenze">Scadenze</a><a href="/attivita">Attività</a><p class="nav-group">Impostazioni</p><a href="/opzioni">Liste (Impostazioni)</a>
-</nav></aside><div class="main"><header class="topbar"><button type="button" class="menu-toggle" data-toggle-sidebar aria-label="Menu">☰</button><form class="global-search" method="get" action="/search"><input type="search" name="q" placeholder="Cerca immobili e clienti…"></form><div class="user-menu"><span class="avatar"><%= user.name.slice(0, 1).toUpperCase() %></span><span class="user-name"><%= user.name %></span><a href="/password">Password</a><form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="link-button">Esci</button></form></div></header>
-<main class="content"><%- include(page) %></main></div></div></body></html>
+<%
+const nav = [
+    ['dashboard', '/', 'Dashboard', null],
+    ['immobili', '/immobili', 'Immobili', null],
+    ['clienti', '/clienti', 'Clienti', null],
+    ['scadenze', '/scadenze', 'Scadenze', navBadges.scadenze],
+    ['attivita', '/attivita', 'Attività', navBadges.attivita],
+];
+%><!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= title ? title + ' — ' : '' %><%= APP_NAME %></title>
+    <link rel="stylesheet" href="/assets/style.css"><script type="module" src="/node-assets/app.js"></script>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" href="/"><img src="/images/logo-primario.png" alt="<%= APP_NAME %>"></a>
+        <nav>
+            <% for (const [navSection, href, label, count] of nav) { %>
+                <a href="<%= href %>" class="<%= section === navSection ? 'active' : '' %>">
+                    <span><%= label %></span>
+                    <% if (count) { %><span class="nav-badge"><%= Number(count) %></span><% } %>
+                </a>
+            <% } %>
+            <p class="nav-group">Impostazioni</p>
+            <a href="/opzioni" class="<%= section === 'opzioni' ? 'active' : '' %>"><span>Liste (Impostazioni)</span></a>
+        </nav>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <button type="button" class="menu-toggle" data-toggle-sidebar aria-label="Menu">☰</button>
+            <form class="global-search" method="get" action="/search">
+                <input type="search" name="q" placeholder="Cerca immobili e clienti…" value="<%= section === 'search' ? searchQuery : '' %>">
+            </form>
+            <div class="user-menu">
+                <span class="avatar"><%= user.name.slice(0, 1).toUpperCase() %></span>
+                <span class="user-name"><%= user.name %></span>
+                <a href="/password">Password</a>
+                <form method="post" action="/logout" class="inline">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button type="submit" class="link-button">Esci</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="content">
+            <% for (const [type, message] of takeFlashes()) { %>
+                <div class="alert alert-<%= type %>"><%= message %></div>
+            <% } %>
+            <%- include(page) %>
+        </main>
+    </div>
+</div>
+</body>
+</html>

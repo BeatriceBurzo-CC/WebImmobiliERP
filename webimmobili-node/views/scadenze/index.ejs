@@ -1,0 +1,54 @@
+<div class="page-header">
+    <h1>Scadenze</h1>
+    <a class="btn btn-primary" href="/scadenze/new">Nuova scadenza</a>
+</div>
+
+<form method="get" action="/scadenze" class="filters">
+    <input type="search" name="q" placeholder="Cerca immobile, tipo, responsabile…" value="<%= q %>">
+    <select name="completata"><%- selectOptions([['1', 'Completate'], ['0', 'Da completare']], current.completata, 'Tutte') %></select>
+    <select name="tipo_scadenza"><%- selectOptions(tipi, current.tipo_scadenza, 'Tutti i tipi') %></select>
+    <select name="priorita"><%- selectOptions(priorita, current.priorita, 'Tutte le priorità') %></select>
+    <button type="submit" class="btn btn-light">Filtra</button>
+    <a href="/scadenze" class="btn btn-link">Azzera</a>
+</form>
+
+<div class="card">
+    <% if (!result.rows.length) { %>
+        <p class="empty">Non sono presenti scadenze.</p>
+    <% } else { %>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th><%- sortHeader('Immobile', 'immobile', sort, query) %></th>
+                    <th>Tipo scadenza</th>
+                    <th><%- sortHeader('Data', 'data', sort, query) %></th>
+                    <th class="num">Giorni mancanti</th>
+                    <th>Priorità</th>
+                    <th>Completata</th>
+                    <th>Responsabile</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <% for (const s of result.rows) { const giorni = s.completata ? null : daysUntil(s.data); %>
+                    <tr>
+                        <td><a href="/immobili/<%= s.immobile_id %>"><strong><%= s.titolo %></strong></a></td>
+                        <td><%= s.tipo_scadenza %></td>
+                        <td><%= fmtDate(s.data) %></td>
+                        <td class="num <%= giorni !== null && giorni < 0 ? 'text-danger' : '' %>"><%= giorni ?? '—' %></td>
+                        <td><%- badge(s.priorita, COLORI_PRIORITA[s.priorita] ?? 'gray') %></td>
+                        <td><%- s.completata ? '<span class="icon-yes">✔</span>' : '<span class="icon-no">✘</span>' %></td>
+                        <td><%= s.responsabile ?? '—' %></td>
+                        <td class="actions">
+                            <a href="/scadenze/<%= s.id %>/edit?back=<%= encodeURIComponent(currentUrl) %>">Modifica</a>
+                            <%- deleteButton(csrf, '/scadenze/' + s.id + '/delete', currentUrl) %>
+                        </td>
+                    </tr>
+                <% } %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+    <%- paginationLinks(result, query) %>
+</div>

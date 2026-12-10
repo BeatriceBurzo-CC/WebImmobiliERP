@@ -13,7 +13,7 @@ const destination = process.env.IMPORT_SQLITE_PATH;
 if (!sourcePath || !destination || !isAbsolute(sourcePath) || !isAbsolute(destination)) throw new Error('I percorsi di origine e destinazione devono essere assoluti.');
 const sourceInfo = await lstat(sourcePath);
 if (!sourceInfo.isFile() || sourceInfo.size > 64 * 1024 * 1024) throw new Error('Il file JSON deve essere regolare e non superare 64 MB.');
-const publicPaths = [fileURLToPath(new URL('../public/', import.meta.url)), fileURLToPath(new URL('../../webimmobili/public/', import.meta.url))];
+const publicPaths = [fileURLToPath(new URL('../../webimmobili/public/', import.meta.url))];
 await validateStoragePaths([dirname(destination)], publicPaths);
 const source = JSON.parse(await readFile(sourcePath, 'utf8')) as unknown;
 const file = await open(destination, 'wx', 0o600);

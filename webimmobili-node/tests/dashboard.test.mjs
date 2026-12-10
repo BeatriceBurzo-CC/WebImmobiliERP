@@ -6,7 +6,7 @@ test('dashboard, ricerca globale e cartellone', async () => {
     const app = await testApp();
     try {
         const client = await app.database.run('INSERT INTO clienti (nome) VALUES (?)', ['Maria']);
-        const property = await app.database.run('INSERT INTO immobili (codice, titolo, stato, zona_comune, cliente_id, prezzo_richiesto, stato_documenti, link_annuncio) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', ['WEB-2026-001', 'Villa Maria', 'In vendita', 'Genova', client.insertId, 120000, 'Mancanti', 'https://example.test/annuncio']);
+        const property = await app.database.run('INSERT INTO immobili (codice, titolo, stato, comune, cliente_id, prezzo_richiesto, stato_documenti, link_annuncio) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', ['WEB-2026-001', 'Villa Maria', 'In vendita', 'Genova', client.insertId, 120000, 'Mancanti', 'https://example.test/annuncio']);
         await app.database.run('INSERT INTO scadenze (immobile_id, tipo_scadenza, data) VALUES (?, ?, ?)', [property.insertId, 'APE', '2000-01-01']);
         await app.database.run('INSERT INTO attivita (immobile_id, cliente_id, data, tipo_attivita, prossimo_richiamo) VALUES (?, ?, ?, ?, ?)', [property.insertId, client.insertId, '2000-01-01', 'Telefonata', '2000-01-02']);
         let response = await app.request('/');
@@ -28,7 +28,7 @@ test('dashboard, ricerca globale e cartellone', async () => {
         const poster = await response.text();
         assert.equal(response.status, 200);
         assert.match(poster, /Villa Maria/);
-        assert.match(poster, /data-poster-reset/);
+        assert.match(poster, /id="poster-reset"/);
         assert.match(poster, /poster-energy-extra/);
         assert.match(poster, /data-qr="https:\/\/example.test\/annuncio"/);
         assert.equal((await app.request('/immobili/999/cartellone')).status, 404);

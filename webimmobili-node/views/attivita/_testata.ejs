@@ -1,0 +1,25 @@
+<%
+const qs = params => {
+    const search = new URLSearchParams(params).toString();
+    return search ? '?' + search : '';
+};
+%><div class="page-header">
+    <h1>Attività</h1>
+    <div class="header-actions">
+        <div class="segmented">
+            <a href="/attivita<%= qs(filtri) %>" class="<%= vista === 'calendario' ? 'active' : '' %>">Calendario</a>
+            <a href="/attivita<%= qs({ ...filtri, vista: 'lista' }) %>" class="<%= vista === 'lista' ? 'active' : '' %>">Lista</a>
+        </div>
+        <a class="btn btn-primary" href="/attivita/new?back=<%= encodeURIComponent(currentUrl) %>">Nuova attività</a>
+    </div>
+</div>
+
+<form method="get" action="/attivita" class="filters">
+    <% if (vista === 'lista') { %><input type="hidden" name="vista" value="lista"><% } %>
+    <% if (vista === 'calendario' && mese) { %><input type="hidden" name="mese" value="<%= mese %>"><% } %>
+    <input type="search" name="q" placeholder="Cerca immobile, cliente, telefono…" value="<%= q %>">
+    <select name="tipo_attivita"><%- selectOptions(tipi, current.tipo_attivita, 'Tutti i tipi') %></select>
+    <select name="esito"><%- selectOptions(esiti, current.esito, 'Tutti gli esiti') %></select>
+    <button type="submit" class="btn btn-light">Filtra</button>
+    <a href="/attivita<%= vista === 'lista' ? '?vista=lista' : '' %>" class="btn btn-link">Azzera</a>
+</form>

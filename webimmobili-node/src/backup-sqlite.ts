@@ -15,7 +15,7 @@ function includesPath(parent: string, child: string): boolean {
 export async function backupSqlite(options: BackupOptions): Promise<{ documenti: number; foto: number }> {
     const { databasePath, documentDir, photoDir, destination } = options;
     if (![databasePath, documentDir, photoDir, destination].every(isAbsolute)) throw new Error('Tutti i percorsi del backup devono essere assoluti.');
-    const publicPaths = [fileURLToPath(new URL('../public/', import.meta.url)), fileURLToPath(new URL('../../webimmobili/public/', import.meta.url))];
+    const publicPaths = [fileURLToPath(new URL('../../webimmobili/public/', import.meta.url))];
     await validateSqlitePath(databasePath, publicPaths);
     await validateStoragePaths([documentDir, photoDir, dirname(destination)], publicPaths);
     const destinationParent = await realpath(dirname(destination));
@@ -33,7 +33,7 @@ export async function backupSqlite(options: BackupOptions): Promise<{ documenti:
     const snapshot = new DatabaseSync(snapshotPath, { timeout: 5000 });
     const referenced: Record<'documenti' | 'foto', string[]> = { documenti: [], foto: [] };
     try {
-        if (snapshot.prepare('PRAGMA user_version').get()?.user_version !== 2) throw new Error('Versione SQLite non supportata.');
+        if (snapshot.prepare('PRAGMA user_version').get()?.user_version !== 3) throw new Error('Versione SQLite non supportata.');
         if (snapshot.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok') throw new Error('Integrita SQLite non valida.');
         if (snapshot.prepare('PRAGMA foreign_key_check').all().length) throw new Error('Il database contiene relazioni non valide.');
         for (const section of ['documenti', 'foto'] as const) {

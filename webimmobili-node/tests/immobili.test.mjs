@@ -11,8 +11,9 @@ test('immobili: proprietario, codice, scadenze e validazione', async () => {
         assert.equal((await app.database.all('SELECT id FROM immobili')).length, 0);
         response = await app.request('/immobili/save', { _csrf: app.csrf, titolo: 'Casa al mare', stato: 'In vendita', proprietario: 'Mario Rossi', tipo_cliente_nuovo: 'Persona', email: 'mario@example.test', scadenza_incarico: '2026-12-01', prezzo_richiesto: '120000.50' });
         assert.equal(response.status, 302);
-        const location = response.headers.get('location');
-        const id = Number(location.split('/').pop());
+        assert.equal(response.headers.get('location'), '/immobili');
+        const id = Number((await app.database.all('SELECT id FROM immobili'))[0].id);
+        const location = `/immobili/${id}`;
         const property = (await app.database.all('SELECT * FROM immobili WHERE id = ?', [id]))[0];
         assert.match(property.codice, /^WEB-\d{4}-001$/);
         assert.equal(property.stato_documenti, 'Mancanti');

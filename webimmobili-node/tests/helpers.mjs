@@ -32,6 +32,13 @@ export async function testApp(wrapDatabase = database => database) {
             for (const [name, content] of files) body.append('files', new Blob([content]), name);
             return fetch(base + path, { method: 'POST', headers: { cookie, 'x-csrf-token': csrf }, body, redirect: 'manual' });
         },
+        // Invio multipart come il form del browser: campi di testo piu allegati [campo, nome file, contenuto].
+        async multipart(path, fields, files = []) {
+            const body = new FormData();
+            for (const [name, value] of Object.entries(fields)) body.append(name, value);
+            for (const [field, name, content] of files) body.append(field, new Blob([content]), name);
+            return fetch(base + path, { method: 'POST', headers: { cookie }, body, redirect: 'manual' });
+        },
         async close() {
             await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
             await database.close();

@@ -1,0 +1,32 @@
+<%
+const r = scadenza;
+%><div class="page-header">
+    <div>
+        <p class="breadcrumb"><a href="/scadenze">Scadenze</a> / <%= isEdit ? 'Modifica' : 'Nuova' %></p>
+        <h1><%= title %></h1>
+    </div>
+    <% if (isEdit) { %>
+        <%- deleteButton(csrf, '/scadenze/' + r.id + '/delete', back) %>
+    <% } %>
+</div>
+
+<form method="post" action="/scadenze/save" class="card">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (isEdit) { %><input type="hidden" name="id" value="<%= r.id %>"><% } %>
+    <% if (back !== null) { %><input type="hidden" name="back" value="<%= back %>"><% } %>
+
+    <div class="grid-2">
+        <%- selectField(r, errors, 'immobile_id', 'Immobile', immobiliOptions, 'required') %>
+        <%- selectField(r, errors, 'tipo_scadenza', 'Tipo scadenza', tipi, 'required') %>
+        <%- inputField(r, errors, 'data', 'Data', 'date', 'required') %>
+        <%- selectField(r, errors, 'priorita', 'Priorità', priorita) %>
+        <%- inputField(r, errors, 'responsabile', 'Responsabile / riferimento', 'text', 'maxlength="255"') %>
+        <label class="field checkbox"><input type="checkbox" name="completata" value="1"<%- r.completata ? ' checked' : '' %>> <span>Completata</span></label>
+        <div class="span-2"><%- inputField(r, errors, 'note', 'Note', 'textarea') %></div>
+    </div>
+
+    <div class="form-actions">
+        <a href="<%= back ?? '/scadenze' %>" class="btn btn-light">Annulla</a>
+        <button type="submit" class="btn btn-primary">Salva</button>
+    </div>
+</form>

@@ -19,7 +19,7 @@ try {
     $app = Join-Path $temporary 'webimmobili-node'
     $assets = Join-Path $temporary 'webimmobili\public'
     New-Item -ItemType Directory -Path $app, $assets -Force | Out-Null
-    foreach ($name in @('dist', 'views', 'public', 'database')) {
+    foreach ($name in @('dist', 'views', 'database')) {
         Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination (Join-Path $app $name) -Recurse
     }
     Copy-Item -LiteralPath (Join-Path $projectRoot 'package.json') -Destination (Join-Path $app 'package.json')

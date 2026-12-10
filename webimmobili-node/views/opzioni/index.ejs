@@ -1,0 +1,42 @@
+<div class="page-header">
+    <h1>Liste (Impostazioni)</h1>
+    <a class="btn btn-primary" href="/opzioni/new<%= categoria ? '?categoria=' + encodeURIComponent(categoria) : '' %>">Nuova opzione</a>
+</div>
+
+<form method="get" action="/opzioni" class="filters">
+    <input type="search" name="q" placeholder="Cerca…" value="<%= q %>">
+    <select name="categoria"><%- selectOptions(categorie, categoria, 'Tutte le categorie') %></select>
+    <button type="submit" class="btn btn-light">Filtra</button>
+    <a href="/opzioni" class="btn btn-link">Azzera</a>
+</form>
+
+<div class="card">
+    <% if (!result.rows.length) { %>
+        <p class="empty">Nessuna opzione presente.</p>
+    <% } else { %>
+        <table class="table">
+            <thead>
+            <tr>
+                <th><%- sortHeader('Categoria', 'categoria', sort, query) %></th>
+                <th>Valore</th>
+                <th class="num"><%- sortHeader('Ordine', 'ordine', sort, query) %></th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <% for (const o of result.rows) { %>
+                <tr>
+                    <td><%- badge(o.categoria, 'primary') %></td>
+                    <td><%= o.valore %></td>
+                    <td class="num"><%= Number(o.ordine) %></td>
+                    <td class="actions">
+                        <a href="/opzioni/<%= o.id %>/edit">Modifica</a>
+                        <%- deleteButton(csrf, '/opzioni/' + o.id + '/delete') %>
+                    </td>
+                </tr>
+            <% } %>
+            </tbody>
+        </table>
+    <% } %>
+    <%- paginationLinks(result, query) %>
+</div>

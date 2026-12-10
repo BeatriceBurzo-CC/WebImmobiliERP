@@ -1,1 +1,142 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cartellone <%= property.codice %></title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/node-assets/poster.css"><script type="module" src="/node-assets/poster.js"></script></head><body class="poster-page"><div class="poster-bar"><button type="button" data-print>Stampa</button><button type="button" data-poster-reset>Ripristina testi</button><a href="/immobili/<%= property.id %>">Scheda immobile</a></div><article class="poster" data-poster-id="<%= property.id %>"><header class="poster-head"><img src="/images/logo-primario.png" alt="WEB IMMOBILI"><h1 contenteditable="true" spellcheck="false"><%= [property.tipologia,property.zona_comune].filter(Boolean).join(' - ').toUpperCase() || String(property.titolo).toUpperCase() %></h1></header><p class="poster-sub"><span contenteditable="true" spellcheck="false"><%= property.titolo %></span></p><div class="poster-photos"><% for (const image of images.slice(0,2)) { %><figure><img src="<%= image %>" alt=""></figure><% } %></div><aside class="poster-side"><% if (images[2]) { %><figure class="poster-plan"><img src="<%= images[2] %>" alt=""></figure><% } %><div class="poster-price"><%= property.prezzo_pubblicato !== null || property.prezzo_richiesto !== null ? Number(property.prezzo_pubblicato ?? property.prezzo_richiesto).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) : 'Trattativa riservata' %></div></aside><p class="poster-specs" contenteditable="true" spellcheck="false"><%= [property.superficie_mq ? property.superficie_mq + ' mq' : null, property.locali ? property.locali + ' locali' : null, property.camere ? property.camere + ' camere' : null, property.bagni ? property.bagni + ' bagni' : null, property.indirizzo].filter(Boolean).join(' - ') %></p><p class="poster-desc" contenteditable="true" spellcheck="false">WEB IMMOBILI propone <%= property.tipologia || 'immobile' %><%= property.zona_comune ? ' a ' + property.zona_comune : '' %>.</p><div class="poster-qr"><% if (property.link_annuncio) { %><div data-qr="<%= property.link_annuncio %>"></div><% } %><div class="poster-energy">Classe Energetica<% if (property.classe_energetica) { %> - <strong><%= property.classe_energetica %></strong><% } %><span class="poster-energy-extra" contenteditable="true" spellcheck="false"></span></div></div></article></body></html>
+<%
+const r = property;
+const prezzo = r.prezzo_pubblicato ?? r.prezzo_richiesto;
+const affitto = String(r.contratto ?? '').toLowerCase().includes('affitt');
+const present = v => v !== null && v !== undefined && v !== '';
+const mq = present(r.superficie_mq) ? fmtNumber(r.superficie_mq, 2).replace(/0+$/, '').replace(/,$/, '') : null;
+
+const tipologia = String(r.tipologia ?? '').trim();
+const testata = [tipologia, r.comune].filter(present).join(' - ').toUpperCase();
+const sottotitolo = String(r.titolo ?? '').trim();
+
+const caratteristiche = [
+    mq !== null ? mq + ' mq' : null,
+    present(r.locali) ? parseInt(r.locali, 10) + ' locali' : null,
+    present(r.camere) ? parseInt(r.camere, 10) + ' camere' : null,
+    present(r.bagni) ? parseInt(r.bagni, 10) + ' bagni' : null,
+    r.piano ? 'Piano ' + r.piano : null,
+    r.indirizzo,
+].filter(Boolean);
+
+const dotazioni = [
+    r.ascensore && !['no', 'assente'].includes(String(r.ascensore).toLowerCase()) ? 'ascensore' : null,
+    r.box_posto_auto && !['no', 'assente', 'nessuno'].includes(String(r.box_posto_auto).toLowerCase()) ? String(r.box_posto_auto).toLowerCase() : null,
+].filter(Boolean);
+
+const descrizione = APP_NAME + ' propone' + (r.comune ? ' a ' + r.comune : '')
+    + ' ' + (tipologia !== '' ? tipologia.toLowerCase() : 'immobile')
+    + (mq !== null ? ' di ' + mq + ' mq' : '')
+    + (present(r.locali) ? ', ' + parseInt(r.locali, 10) + ' locali' : '')
+    + (parseInt(r.camere, 10) ? ', ' + parseInt(r.camere, 10) + ' camere da letto' : '')
+    + (parseInt(r.bagni, 10) ? ', ' + parseInt(r.bagni, 10) + ' bagni' : '')
+    + (r.piano ? ', piano ' + r.piano : '')
+    + (dotazioni.length ? ', con ' + dotazioni.join(' e ') : '')
+    + '.';
+
+const link = r.link_annuncio;
+%><style>
+    body.poster-page { background: #d1d5db; padding: 1.5rem 0; }
+    .poster-bar { width: 285mm; margin: 0 auto 1rem; display: flex; gap: .75rem; align-items: center; font-size: .9rem; }
+    .poster-bar button, .poster-bar a { padding: .5rem 1rem; border-radius: .5rem; border: 1px solid #9ca3af; background: #fff; color: #111827; cursor: pointer; text-decoration: none; font: inherit; }
+    .poster-bar button { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .poster-bar span { color: #4b5563; }
+    .poster { --bordeaux: #7f1d2d; --grigio: #9ca3af; width: 285mm; height: 198mm; margin: 0 auto; position: relative; background: #fff; color: #1f2937; padding: 10mm 14mm 9mm; display: grid; grid-template-columns: 1fr 62mm; grid-template-rows: auto auto 80mm auto 1fr; column-gap: 7mm; font-family: Arial, Helvetica, sans-serif; overflow: hidden; box-sizing: border-box; }
+    .poster::before { content: ''; position: absolute; inset: 4mm; border: 1.8mm solid #6b7280; pointer-events: none; }
+    .poster-head { grid-column: 1 / -1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 24mm; }
+    .poster-head img { position: absolute; left: 0; top: 0; height: 24mm; background: #3f3f46; }
+    .poster-head h1 { font-size: 11mm; font-weight: 700; line-height: 1.1; text-align: center; margin: 0; padding: 0 40mm; }
+    .poster-sub { grid-column: 1 / -1; display: flex; align-items: center; gap: 4mm; margin: 2mm 0 4mm; font-size: 4.6mm; color: #374151; }
+    .poster-sub::before, .poster-sub::after { content: ''; flex: 1; border-top: 1mm solid var(--bordeaux); }
+    .poster-sub span { outline: none; }
+    .poster-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm; min-height: 0; }
+    .poster-photos figure { margin: 0; min-height: 0; background: #f3f4f6; border: .5mm solid var(--grigio); }
+    .poster-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .poster-side { display: flex; flex-direction: column; gap: 4mm; min-height: 0; }
+    .poster-plan { flex: 1; min-height: 0; border: .5mm solid var(--grigio); background: #fff; }
+    .poster-plan img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .poster-price { margin-top: auto; text-align: center; font-size: 8.5mm; font-weight: 700; white-space: nowrap; border-top: 1mm solid var(--bordeaux); border-bottom: 1mm solid var(--bordeaux); padding: 3mm 0; }
+    .poster-price small { display: block; font-size: 4mm; font-weight: 600; color: #6b7280; }
+    .poster-specs { grid-column: 1; margin: 3mm 0 0; padding-bottom: 2mm; text-align: center; font-size: 4.6mm; font-weight: 600; border-bottom: .7mm solid var(--grigio); outline: none; }
+    .poster-desc { grid-column: 1; margin: 2mm 0 0; text-align: center; font-size: 3.8mm; line-height: 1.35; color: #4b5563; outline: none; }
+    .poster-qr { grid-column: 2; grid-row: 4 / 6; display: flex; flex-direction: column; align-items: center; justify-content: space-between; margin-top: 3mm; }
+    .poster-qr-box { width: 34mm; text-align: center; font-size: 3.2mm; }
+    .poster-qr-box svg { width: 100%; height: auto; display: block; margin-top: 1mm; }
+    .poster-qr-missing { border: .3mm dashed var(--grigio); padding: 3mm; font-size: 3.2mm; color: #6b7280; }
+    .poster-energy { align-self: stretch; border-top: .7mm solid var(--grigio); padding-top: 1.5mm; font-size: 3.2mm; text-align: right; color: #4b5563; }
+    [contenteditable]:hover, [contenteditable]:focus { background: #fef9c3; }
+    .poster-energy-extra:not(:empty)::before { content: ' - '; }
+    .poster-energy-extra:empty { display: inline-block; min-width: 12mm; outline: none; }
+    .poster-energy-extra:empty::before { content: 'F n.c.'; color: #9ca3af; }
+    @page { size: A4 landscape; margin: 0; }
+    @media print {
+        body.poster-page { background: #fff; padding: 0; }
+        .poster-bar, .poster-qr-missing, .poster-energy-extra:empty { display: none; }
+        .poster { margin: 6mm auto 0; }
+        [contenteditable]:hover, [contenteditable]:focus { background: none; }
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+</style>
+
+<div class="poster-bar">
+    <button type="button" onclick="window.print()">Stampa</button>
+    <button type="button" id="poster-reset" style="background:#fff;color:#111827;border-color:#9ca3af">Ripristina testi</button>
+    <a href="/immobili/<%= r.id %>">← Scheda immobile</a>
+    <span>Titolo e testo sono modificabili cliccandoci sopra prima di stampare.</span>
+</div>
+
+<article class="poster">
+    <header class="poster-head">
+        <img src="/images/logo-primario.png" alt="<%= APP_NAME %>">
+        <h1 contenteditable="true" spellcheck="false"><%= testata !== '' ? testata : sottotitolo.toUpperCase() %></h1>
+    </header>
+    <% if (sottotitolo !== '' && testata !== '') { %>
+        <p class="poster-sub"><span contenteditable="true" spellcheck="false"><%= sottotitolo %></span></p>
+    <% } else { %>
+        <p class="poster-sub"></p>
+    <% } %>
+
+    <div class="poster-photos">
+        <% for (const src of images.slice(0, 2)) { %>
+            <figure><img src="<%= src %>" alt=""></figure>
+        <% } %>
+    </div>
+
+    <aside class="poster-side">
+        <% if (images[2]) { %>
+            <figure class="poster-plan" style="margin:0"><img src="<%= images[2] %>" alt=""></figure>
+        <% } %>
+        <div class="poster-price">
+            <%- present(prezzo) ? e(fmtNumber(prezzo, 2)) + ' €' : 'Trattativa riservata' %>
+            <% if (present(prezzo) && affitto) { %><small>al mese</small><% } %>
+        </div>
+    </aside>
+
+    <p class="poster-specs" contenteditable="true" spellcheck="false"><%= caratteristiche.join(' - ') %></p>
+    <p class="poster-desc" contenteditable="true" spellcheck="false"><%= descrizione %></p>
+
+    <div class="poster-qr">
+        <% if (link) { %>
+            <div class="poster-qr-box">
+                guarda tutte le foto con il QR
+                <div data-qr="<%= link %>"></div>
+            </div>
+        <% } else { %>
+            <div class="poster-qr-missing">Nessun QR: inserisci il link all’annuncio nella scheda immobile.</div>
+        <% } %>
+        <div class="poster-energy">Classe Energetica<% if (r.classe_energetica) { %> - <b><%= r.classe_energetica %></b><% } %><span class="poster-energy-extra" contenteditable="true" spellcheck="false"></span></div>
+    </div>
+</article>
+
+<script>
+(() => {
+    const key = 'cartellone:<%= Number(r.id) %>';
+    const fields = [...document.querySelectorAll('.poster [contenteditable]')];
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (saved) fields.forEach((el, i) => { if (typeof saved[i] === 'string') el.textContent = saved[i]; });
+    const save = () => localStorage.setItem(key, JSON.stringify(fields.map(el => el.textContent)));
+    fields.forEach(el => el.addEventListener('input', save));
+    document.getElementById('poster-reset').addEventListener('click', () => {
+        if (confirm('Ripristinare i testi originali?')) { localStorage.removeItem(key); location.reload(); }
+    });
+})();
+</script>

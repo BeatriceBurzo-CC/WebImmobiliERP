@@ -38,7 +38,7 @@ export async function openDatabase(env: NodeJS.ProcessEnv = process.env): Promis
     const sqlite = new DatabaseSync(path, { timeout: 5000 });
     sqlite.exec('PRAGMA foreign_keys = ON');
     let version = sqlite.prepare('PRAGMA user_version').get()?.user_version;
-    if (production && version !== 2) {
+    if (production && version !== 2 && version !== 3) {
         sqlite.close();
         throw new Error('Il database SQLite di produzione non e inizializzato o non e aggiornato.');
     }
@@ -62,7 +62,17 @@ export async function openDatabase(env: NodeJS.ProcessEnv = process.env): Promis
             COMMIT;`);
         version = 2;
     }
-    if (version !== 2) {
+    if (version === 2) {
+        // Allinea lo schema alla versione PHP: zona_comune diventa comune e si aggiunge la superficie calpestabile.
+        sqlite.exec(`BEGIN;
+            ALTER TABLE immobili RENAME COLUMN zona_comune TO comune;
+            ALTER TABLE immobili ADD COLUMN superficie_calpestabile_mq NUMERIC;
+            INSERT OR IGNORE INTO opzioni (categoria, valore, ordine) VALUES ('BOX_POSTO_AUTO', 'Due box', 5);
+            PRAGMA user_version = 3;
+            COMMIT;`);
+        version = 3;
+    }
+    if (version !== 3) {
         sqlite.close();
         throw new Error('Versione del database SQLite non supportata');
     }

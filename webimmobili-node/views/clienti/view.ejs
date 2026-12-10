@@ -1,5 +1,116 @@
-<% const address = [client.indirizzo, [client.cap, client.citta].filter(Boolean).join(' ')].filter(Boolean).join(', '); %>
-<div class="page-header view-head"><div class="view-title"><p class="view-eyebrow">Cliente</p><h1><%= clientName(client) %></h1><% if (address) { %><p class="view-address"><%= address %></p><% } %><dl class="view-tags" aria-label="Dettagli cliente"><div><dt>Tipo</dt><dd><span class="badge <%= client.tipo_cliente === 'Azienda' ? 'badge-primary' : 'badge-gray' %>"><%= client.tipo_cliente %></span></dd></div><div><dt>Immobili</dt><dd><strong><%= properties.length %></strong></dd></div><div><dt>Attività</dt><dd><strong><%= activities.length %></strong></dd></div></dl></div><div class="quick-actions"><a class="btn btn-light" href="/clienti">Elenco clienti</a><a class="btn btn-primary" href="/clienti/<%= client.id %>/edit">Modifica</a></div></div>
-<div class="dash-grid"><div class="dash-main"><div class="card"><h2>Immobili collegati</h2><% if (!properties.length) { %><p class="empty">Nessun immobile collegato.</p><% } else { %><div class="table-wrap"><table class="table"><thead><tr><th>Nome immobile</th><th>Stato</th><th>Comune</th><th>Prezzo richiesto</th></tr></thead><tbody><% for (const property of properties) { %><tr><td><a href="/immobili/<%= property.id %>"><strong><%= property.titolo %></strong></a></td><td><%= property.stato || '—' %></td><td><%= property.zona_comune || '—' %></td><td><%= property.prezzo_richiesto ?? '—' %></td></tr><% } %></tbody></table></div><% } %></div>
-<div class="card"><div class="card-header"><h2>Attività collegate</h2><a href="/attivita/new?cliente_id=<%= client.id %>">Nuova attività</a></div><% if (!activities.length) { %><p class="empty">Nessuna attività collegata.</p><% } else { %><div class="table-wrap"><table class="table"><thead><tr><th>Data</th><th>Tipo</th><th>Immobile</th><th>Esito</th></tr></thead><tbody><% for (const activity of activities.slice(0, 10)) { %><tr><td><%= activity.data %></td><td><a href="/attivita/<%= activity.id %>/edit"><%= activity.tipo_attivita %></a></td><td><% if (activity.immobile_id && activity.immobile_titolo) { %><a href="/immobili/<%= activity.immobile_id %>"><%= activity.immobile_titolo %></a><% } else { %>—<% } %></td><td><%= activity.esito || '—' %></td></tr><% } %></tbody></table></div><% } %></div><% if (client.note) { %><div class="card"><h2>Note</h2><p class="note-text"><%= client.note %></p></div><% } %></div>
-<div class="dash-side"><div class="card"><h2>Contatti e anagrafica</h2><dl class="info"><% for (const [field,label] of [['tipo_cliente','Tipo'],['telefono','Telefono'],['telefono_secondario','Telefono secondario'],['email','Email'],['codice_fiscale','Codice fiscale'],['partita_iva','Partita IVA'],['indirizzo','Indirizzo'],['citta','Città'],['cap','CAP']]) { if (client[field]) { %><div><dt><%= label %></dt><dd><%= client[field] %></dd></div><% } } %></dl></div></div></div>
+<%
+const r = client;
+const back = '/clienti/' + r.id;
+const isAzienda = r.tipo_cliente === 'Azienda';
+const testo = v => v === null || v === undefined || v === '' ? null : e(v);
+const telefono = t => t !== null && t !== undefined && t !== '' ? '<a href="tel:' + e(String(t).replace(/[^\d+]/g, '')) + '">' + e(t) + '</a>' : null;
+const mail = r.email !== null && r.email !== undefined && r.email !== '' ? '<a href="mailto:' + e(r.email) + '">' + e(r.email) + '</a>' : null;
+const indirizzo = [r.indirizzo, ((r.cap ?? '') + ' ' + (r.citta ?? '')).trim()].filter(v => v !== null && v !== undefined && v !== '').join(', ');
+const attivitaRecenti = attivitaCollegate.slice(0, 10);
+const query = params => '?' + new URLSearchParams(params).toString();
+%><div class="page-header view-head">
+    <div class="view-title">
+        <p class="view-eyebrow">Cliente</p>
+        <h1><%= nominativo(r) %></h1>
+        <% if (indirizzo !== '') { %><p class="view-address"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><%= indirizzo %></p><% } %>
+        <dl class="view-tags" aria-label="Dettagli cliente">
+            <div><dt>Tipo</dt><dd><%- badge(r.tipo_cliente, isAzienda ? 'primary' : 'gray') %></dd></div>
+            <div><dt>Immobili</dt><dd><strong><%= immobiliCollegati.length %></strong></dd></div>
+            <div><dt>Attività</dt><dd><strong><%= attivitaCollegate.length %></strong></dd></div>
+        </dl>
+    </div>
+    <div class="quick-actions">
+        <a class="btn btn-light" href="/clienti">← Elenco clienti</a>
+        <a class="btn btn-primary" href="/clienti/<%= r.id %>/edit">Modifica</a>
+    </div>
+</div>
+
+<div class="dash-grid">
+    <div class="dash-main">
+        <div class="card">
+            <div class="card-header">
+                <h2>Immobili collegati</h2>
+            </div>
+            <% if (!immobiliCollegati.length) { %>
+                <p class="empty">Nessun immobile collegato.</p>
+            <% } else { %>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Nome immobile</th><th>Stato</th><th>Comune</th><th class="num">Prezzo richiesto</th></tr></thead>
+                        <tbody>
+                        <% for (const i of immobiliCollegati) { %>
+                            <tr>
+                                <td><a href="/immobili/<%= i.id %>"><strong><%= i.titolo %></strong></a></td>
+                                <td><%- badge(i.stato, COLORI_STATO_IMMOBILE[i.stato] ?? 'gray') %></td>
+                                <td><%= i.comune ?? '—' %></td>
+                                <td class="num"><%= fmtMoney(i.prezzo_richiesto) %></td>
+                            </tr>
+                        <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Ultime attività</h2>
+                <a href="/attivita/new<%= query({ cliente_id: r.id, back }) %>">Nuova attività</a>
+            </div>
+            <% if (!attivitaCollegate.length) { %>
+                <p class="empty">Nessuna attività collegata.</p>
+            <% } else { %>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Data</th><th>Tipo</th><th>Immobile</th><th>Esito</th><th>Prossimo richiamo</th></tr></thead>
+                        <tbody>
+                        <% for (const a of attivitaRecenti) { %>
+                            <tr>
+                                <td><%= fmtDate(a.data) %></td>
+                                <td><%= a.tipo_attivita %></td>
+                                <td><% if (a.immobile_id) { %><a href="/immobili/<%= a.immobile_id %>"><%= a.immobile_titolo %></a><% } else { %>—<% } %></td>
+                                <td><%- badge(a.esito, COLORI_ESITO[a.esito] ?? 'gray') %></td>
+                                <td><%= fmtDate(a.prossimo_richiamo) %></td>
+                            </tr>
+                        <% } %>
+                        </tbody>
+                    </table>
+                </div>
+                <% if (attivitaCollegate.length > attivitaRecenti.length) { %>
+                    <p class="muted small">e altre <%= attivitaCollegate.length - attivitaRecenti.length %> attività meno recenti.</p>
+                <% } %>
+            <% } %>
+        </div>
+
+        <% if (r.note) { %>
+            <div class="card">
+                <h2>Note</h2>
+                <p class="note-text"><%- e(r.note).replace(/\r?\n/g, '<br />\n') %></p>
+            </div>
+        <% } %>
+    </div>
+
+    <div class="dash-side">
+        <div class="card">
+            <h2>Contatti</h2>
+            <%- infoList([
+                ['Telefono', telefono(r.telefono)],
+                ['Telefono secondario', telefono(r.telefono_secondario)],
+                ['Email', mail],
+            ]) %>
+        </div>
+
+        <div class="card">
+            <h2>Anagrafica</h2>
+            <%- infoList([
+                ['Nome', testo(r.nome)],
+                ['Cognome', testo(r.cognome)],
+                ['Ragione sociale', testo(r.ragione_sociale)],
+                ['Codice fiscale', testo(r.codice_fiscale)],
+                ['Partita IVA', testo(r.partita_iva)],
+                ['Indirizzo', testo(r.indirizzo)],
+                ['Città', testo(((r.cap ?? '') + ' ' + (r.citta ?? '')).trim())],
+            ]) %>
+        </div>
+    </div>
+</div>
