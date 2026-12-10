@@ -43,8 +43,8 @@ $docTotali = count(DOCUMENT_STATUS_LABELS);
 
 <nav class="form-nav" aria-label="Sezioni del form">
     <a href="#sez-principali">Dati principali</a>
-    <a href="#sez-contatti">Proprietario e contatti</a>
     <a href="#sez-caratteristiche">Caratteristiche</a>
+    <a href="#sez-contatti">Proprietario e contatti</a>
     <a href="#sez-documentazione">Documentazione</a>
     <a href="#sez-note">Note</a>
 </nav>
@@ -72,7 +72,7 @@ $docTotali = count(DOCUMENT_STATUS_LABELS);
             <h3>Dove si trova</h3>
             <div class="grid-3">
                 <div class="span-2"><?= input_field($r, $errors, 'indirizzo', 'Indirizzo', 'text', 'maxlength="255" placeholder="Via, numero civico"') ?></div>
-                <?= input_field($r, $errors, 'zona_comune', 'Zona / Comune', 'text', 'maxlength="255"', 'Quartiere o comune') ?>
+                <?= input_field($r, $errors, 'comune', 'Comune', 'text', 'maxlength="255"', 'Solo il nome del comune, senza zona o quartiere') ?>
             </div>
         </div>
 
@@ -88,9 +88,35 @@ $docTotali = count(DOCUMENT_STATUS_LABELS);
             <h3>Dimensioni e stanze</h3>
             <div class="grid-3">
                 <?= input_field($r, $errors, 'superficie_mq', 'Superficie', 'number', 'step="0.01" min="0"', 'Metri quadri commerciali', '', 'm²') ?>
+                <?= input_field($r, $errors, 'superficie_calpestabile_mq', 'Superficie calpestabile', 'number', 'step="0.01" min="0"', 'Facoltativa: compare tra parentesi nella scheda', '', 'm²') ?>
                 <?= input_field($r, $errors, 'locali', 'Numero di locali', 'number', 'step="1" min="0"', 'Totale dei vani') ?>
                 <?= input_field($r, $errors, 'camere', 'Numero di camere da letto', 'number', 'step="1" min="0"') ?>
                 <?= input_field($r, $errors, 'bagni', 'Numero di bagni', 'number', 'step="1" min="0"') ?>
+            </div>
+        </div>
+    </section>
+
+    <section class="card form-section" id="sez-caratteristiche">
+        <header class="section-head">
+            <span class="section-icon"><?= $icon('layout') ?></span>
+            <div><h2>Caratteristiche</h2><p>Dotazioni dell’immobile e date dell’incarico.</p></div>
+        </header>
+
+        <div class="subgroup">
+            <h3>Struttura e dotazioni</h3>
+            <div class="grid-3">
+                <?= input_field($r, $errors, 'piano', 'Piano', 'text', 'maxlength="255" placeholder="es. 2°, terra, ultimo"') ?>
+                <?= select_field($r, $errors, 'ascensore', 'Ascensore', opzioni_con_valore('ASCENSORE', $r['ascensore'] ?? null)) ?>
+                <?= select_field($r, $errors, 'box_posto_auto', 'Box / Posto auto', opzioni_con_valore('BOX_POSTO_AUTO', $r['box_posto_auto'] ?? null)) ?>
+                <?= select_field($r, $errors, 'classe_energetica', 'Classe energetica', opzioni_con_valore('CLASSE_ENERGETICA', $r['classe_energetica'] ?? null), '', 'Dall’APE: da A4 (migliore) a G') ?>
+            </div>
+        </div>
+
+        <div class="subgroup">
+            <h3>Date dell’incarico</h3>
+            <div class="grid-3">
+                <?= input_field($r, $errors, 'data_acquisizione', 'Data di acquisizione', 'date', '', 'Quando hai ricevuto l’incarico') ?>
+                <?= input_field($r, $errors, 'scadenza_incarico', 'Scadenza dell’incarico', 'date', '', 'Entro quando va rinnovato') ?>
             </div>
         </div>
     </section>
@@ -125,31 +151,6 @@ $docTotali = count(DOCUMENT_STATUS_LABELS);
             <div class="grid-3">
                 <?= input_field($r, $errors, 'telefono', 'Telefono', 'tel', 'maxlength="255"') ?>
                 <div class="span-2"><?= input_field($r, $errors, 'email', 'Email', 'email', 'maxlength="255"') ?></div>
-            </div>
-        </div>
-    </section>
-
-    <section class="card form-section" id="sez-caratteristiche">
-        <header class="section-head">
-            <span class="section-icon"><?= $icon('layout') ?></span>
-            <div><h2>Caratteristiche</h2><p>Dotazioni dell’immobile e date dell’incarico.</p></div>
-        </header>
-
-        <div class="subgroup">
-            <h3>Struttura e dotazioni</h3>
-            <div class="grid-3">
-                <?= input_field($r, $errors, 'piano', 'Piano', 'text', 'maxlength="255" placeholder="es. 2°, terra, ultimo"') ?>
-                <?= select_field($r, $errors, 'ascensore', 'Ascensore', opzioni_con_valore('ASCENSORE', $r['ascensore'] ?? null)) ?>
-                <?= select_field($r, $errors, 'box_posto_auto', 'Box / Posto auto', opzioni_con_valore('BOX_POSTO_AUTO', $r['box_posto_auto'] ?? null)) ?>
-                <?= select_field($r, $errors, 'classe_energetica', 'Classe energetica', opzioni_con_valore('CLASSE_ENERGETICA', $r['classe_energetica'] ?? null), '', 'Dall’APE: da A4 (migliore) a G') ?>
-            </div>
-        </div>
-
-        <div class="subgroup">
-            <h3>Date dell’incarico</h3>
-            <div class="grid-3">
-                <?= input_field($r, $errors, 'data_acquisizione', 'Data di acquisizione', 'date', '', 'Quando hai ricevuto l’incarico') ?>
-                <?= input_field($r, $errors, 'scadenza_incarico', 'Scadenza dell’incarico', 'date', '', 'Entro quando va rinnovato') ?>
             </div>
         </div>
     </section>

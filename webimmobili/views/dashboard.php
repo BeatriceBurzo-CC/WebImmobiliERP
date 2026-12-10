@@ -52,7 +52,7 @@ $pctDoc = $documenti['totale'] > 0 ? (int) round($documenti['completi'] / $docum
                         <tbody>
                         <?php foreach ($prossimeScadenze as $s): $giorni = days_until($s['data']); ?>
                             <tr class="row-<?= e($urgenza($giorni)) ?>">
-                                <td><a href="<?= e(url('immobili.view', ['id' => $s['immobile_id']])) ?>"><?= e($s['codice']) ?></a><div class="muted small"><?= e($s['titolo']) ?></div></td>
+                                <td><a href="<?= e(url('immobili.view', ['id' => $s['immobile_id']])) ?>"><?= e($s['titolo']) ?></a></td>
                                 <td><?= e($s['tipo_scadenza']) ?></td>
                                 <td><?= badge(days_label($giorni), $urgenza($giorni)) ?><div class="muted small"><?= fmt_date($s['data']) ?></div></td>
                                 <td><?= badge($s['priorita'], COLORI_PRIORITA[$s['priorita']] ?? 'gray') ?></td>
@@ -82,7 +82,7 @@ $pctDoc = $documenti['totale'] > 0 ? (int) round($documenti['completi'] / $docum
                                     <?= $r['cliente_id'] ? '<a href="'.e(url('clienti.view', ['id' => $r['cliente_id']])).'">'.e($nomeCliente($r)).'</a>' : e($nomeCliente($r)) ?>
                                     <div class="muted small"><?= e($r['telefono'] ?? '') ?></div>
                                 </td>
-                                <td><?= $r['immobile_id'] ? '<a href="'.e(url('immobili.view', ['id' => $r['immobile_id']])).'">'.e($r['codice']).'</a>' : '—' ?></td>
+                                <td><?= $r['immobile_id'] ? '<a href="'.e(url('immobili.view', ['id' => $r['immobile_id']])).'">'.e($r['immobile_titolo']).'</a>' : '—' ?></td>
                                 <td><?= fmt_date($r['data']) ?><div class="muted small"><?= e($r['tipo_attivita']) ?></div></td>
                                 <td><?= badge(days_label($giorni), $urgenza($giorni)) ?></td>
                             </tr>
@@ -132,9 +132,9 @@ $pctDoc = $documenti['totale'] > 0 ? (int) round($documenti['completi'] / $docum
         </div>
 
         <div class="card">
-            <h2>Zone con più immobili</h2>
+            <h2>Comuni con più immobili</h2>
             <?php if ($perZona === []): ?>
-                <p class="empty">Nessun dato sulla zona.</p>
+                <p class="empty">Nessun dato sul comune.</p>
             <?php else: ?>
                 <ul class="bars">
                     <?php foreach ($perZona as $z): ?>
@@ -161,7 +161,7 @@ $pctDoc = $documenti['totale'] > 0 ? (int) round($documenti['completi'] / $docum
                         <li>
                             <div><b><?= e($a['tipo_attivita']) ?></b> <?= badge($a['esito'], COLORI_ESITO[$a['esito']] ?? 'gray') ?></div>
                             <div class="muted small">
-                                <?= fmt_date($a['data']) ?> · <?= e($nomeCliente($a)) ?><?= $a['codice'] ? ' · '.e($a['codice']) : '' ?>
+                                <?= fmt_date($a['data']) ?> · <?= e($nomeCliente($a)) ?><?= $a['immobile_titolo'] ? ' · '.e($a['immobile_titolo']) : '' ?>
                             </div>
                         </li>
                     <?php endforeach ?>

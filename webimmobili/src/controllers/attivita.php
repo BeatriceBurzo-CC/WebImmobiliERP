@@ -25,7 +25,7 @@ function find_attivita(?int $id): array
 }
 
 const ATTIVITA_FROM = 'FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id LEFT JOIN clienti c ON c.id = a.cliente_id';
-const ATTIVITA_SELECT = 'a.*, i.codice, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale';
+const ATTIVITA_SELECT = 'a.*, i.codice, i.titolo AS immobile_titolo, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale';
 
 function attivita_index(): void
 {
@@ -33,8 +33,8 @@ function attivita_index(): void
     $params = [];
 
     if ($q = get_param('q')) {
-        $where[] = '(i.codice LIKE ? OR a.tipo_attivita LIKE ? OR a.cliente_contatto LIKE ? OR a.telefono LIKE ? OR '.nominativo_sql('c').' LIKE ?)';
-        array_push($params, ...array_fill(0, 5, '%'.$q.'%'));
+        $where[] = '(i.codice LIKE ? OR i.titolo LIKE ? OR a.tipo_attivita LIKE ? OR a.cliente_contatto LIKE ? OR a.telefono LIKE ? OR '.nominativo_sql('c').' LIKE ?)';
+        array_push($params, ...array_fill(0, 6, '%'.$q.'%'));
     }
     foreach (['tipo_attivita', 'esito'] as $filter) {
         if ($value = get_param($filter)) {
@@ -51,7 +51,7 @@ function attivita_index(): void
 
     [$sortKey, $sortDir, $orderBy] = resolve_sort([
         'data' => 'a.data',
-        'immobile' => 'i.codice',
+        'immobile' => 'i.titolo',
         'prossimo_richiamo' => 'a.prossimo_richiamo',
     ], 'data', 'desc');
 

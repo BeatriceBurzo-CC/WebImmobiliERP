@@ -65,14 +65,14 @@ $isAzienda = ($r['tipo_cliente'] ?? 'Persona') === 'Azienda';
             <p class="empty">Nessun immobile collegato.</p>
         <?php else: ?>
             <table class="table">
-                <thead><tr><th>Codice</th><th>Nome immobile</th><th>Stato</th><th>Zona / Comune</th><th class="num">Prezzo richiesto</th><th></th></tr></thead>
+                <thead><tr><th>Codice</th><th>Nome immobile</th><th>Stato</th><th>Comune</th><th class="num">Prezzo richiesto</th><th></th></tr></thead>
                 <tbody>
                 <?php foreach ($immobiliCollegati as $i): ?>
                     <tr>
                         <td><?= e($i['codice']) ?></td>
                         <td><?= e($i['titolo']) ?></td>
                         <td><?= badge($i['stato'], COLORI_STATO_IMMOBILE[$i['stato']] ?? 'gray') ?></td>
-                        <td><?= e($i['zona_comune'] ?? '—') ?></td>
+                        <td><?= e($i['comune'] ?? '—') ?></td>
                         <td class="num"><?= fmt_money($i['prezzo_richiesto']) ?></td>
                         <td class="actions"><a href="<?= e(url('immobili.form', ['id' => $i['id']])) ?>">Modifica</a></td>
                     </tr>

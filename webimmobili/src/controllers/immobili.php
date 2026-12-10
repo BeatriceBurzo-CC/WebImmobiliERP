@@ -10,10 +10,11 @@ function immobile_rules(?array $existing = null): array
         'tipologia' => ['label' => 'Tipologia', 'options' => array_values(opzioni('TIPOLOGIA'))],
         'titolo' => ['label' => 'Nome immobile', 'required' => true],
         'indirizzo' => ['label' => 'Indirizzo'],
-        'zona_comune' => ['label' => 'Zona / Comune'],
+        'comune' => ['label' => 'Comune'],
         'prezzo_richiesto' => ['label' => 'Prezzo richiesto', 'type' => 'decimal', 'max' => 9999999999.99],
         'prezzo_pubblicato' => ['label' => 'Prezzo pubblicato', 'type' => 'decimal', 'max' => 9999999999.99],
         'superficie_mq' => ['label' => 'Superficie mq', 'type' => 'decimal', 'max' => 999999.99],
+        'superficie_calpestabile_mq' => ['label' => 'Superficie calpestabile mq', 'type' => 'decimal', 'max' => 999999.99],
         'locali' => ['label' => 'Locali', 'type' => 'int'],
         'camere' => ['label' => 'Camere', 'type' => 'int'],
         'bagni' => ['label' => 'Bagni', 'type' => 'int'],
@@ -47,7 +48,7 @@ function immobili_index(): void
     $params = [];
 
     if ($q = get_param('q')) {
-        $where[] = '(i.codice LIKE ? OR i.titolo LIKE ? OR i.tipologia LIKE ? OR i.zona_comune LIKE ? OR '.nominativo_sql('c').' LIKE ?)';
+        $where[] = '(i.codice LIKE ? OR i.titolo LIKE ? OR i.tipologia LIKE ? OR i.comune LIKE ? OR '.nominativo_sql('c').' LIKE ?)';
         array_push($params, ...array_fill(0, 5, '%'.$q.'%'));
     }
     foreach (['stato', 'tipologia', 'contratto'] as $filter) {

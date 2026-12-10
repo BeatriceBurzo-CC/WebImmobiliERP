@@ -70,9 +70,9 @@ function dashboard_index(): void
     }
 
     $perZona = fetch_all(
-        "SELECT zona_comune AS label, COUNT(*) AS n FROM immobili
-         WHERE {$attivi} AND zona_comune IS NOT NULL AND zona_comune <> ''
-         GROUP BY zona_comune ORDER BY n DESC, zona_comune LIMIT 5"
+        "SELECT comune AS label, COUNT(*) AS n FROM immobili
+         WHERE {$attivi} AND comune IS NOT NULL AND comune <> ''
+         GROUP BY comune ORDER BY n DESC, comune LIMIT 5"
     );
 
     $prossimeScadenze = fetch_all(
@@ -83,7 +83,7 @@ function dashboard_index(): void
 
     $richiami = fetch_all(
         'SELECT a.id, a.data, a.tipo_attivita, a.prossimo_richiamo, a.cliente_id, a.cliente_contatto, a.telefono,
-                a.immobile_id, i.codice, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale
+                a.immobile_id, i.titolo AS immobile_titolo, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale
          FROM attivita a
          LEFT JOIN immobili i ON i.id = a.immobile_id
          LEFT JOIN clienti c ON c.id = a.cliente_id
@@ -93,7 +93,7 @@ function dashboard_index(): void
     );
 
     $ultimeAttivita = fetch_all(
-        'SELECT a.id, a.data, a.tipo_attivita, a.esito, a.cliente_id, a.cliente_contatto, a.immobile_id, i.codice,
+        'SELECT a.id, a.data, a.tipo_attivita, a.esito, a.cliente_id, a.cliente_contatto, a.immobile_id, i.titolo AS immobile_titolo,
                 c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale
          FROM attivita a
          LEFT JOIN immobili i ON i.id = a.immobile_id
@@ -130,8 +130,8 @@ function search_index(): void
     if ($q !== null) {
         $like = '%'.$q.'%';
         $immobili = fetch_all(
-            'SELECT id, codice, titolo, indirizzo, zona_comune, stato FROM immobili
-             WHERE codice LIKE ? OR titolo LIKE ? OR indirizzo LIKE ? OR zona_comune LIKE ? ORDER BY codice LIMIT 50',
+            'SELECT id, codice, titolo, indirizzo, comune, stato FROM immobili
+             WHERE codice LIKE ? OR titolo LIKE ? OR indirizzo LIKE ? OR comune LIKE ? ORDER BY codice LIMIT 50',
             [$like, $like, $like, $like]
         );
         $clienti = fetch_all(

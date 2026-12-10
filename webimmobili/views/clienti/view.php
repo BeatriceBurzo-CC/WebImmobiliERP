@@ -10,13 +10,13 @@ $attivitaRecenti = array_slice($attivitaCollegate, 0, 10);
 ?>
 <div class="page-header view-head">
     <div class="view-title">
-        <p class="muted small">Cliente</p>
+        <p class="view-eyebrow">Cliente</p>
         <h1><?= e(nominativo($r)) ?></h1>
-        <?php if ($indirizzo !== ''): ?><p class="view-address"><?= e($indirizzo) ?></p><?php endif ?>
-        <dl class="meta">
+        <?php if ($indirizzo !== ''): ?><p class="view-address"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><?= e($indirizzo) ?></p><?php endif ?>
+        <dl class="view-tags" aria-label="Dettagli cliente">
             <div><dt>Tipo</dt><dd><?= badge($r['tipo_cliente'], $isAzienda ? 'primary' : 'gray') ?></dd></div>
-            <div><dt>Immobili</dt><dd><?= badge((string) count($immobiliCollegati), 'gray') ?></dd></div>
-            <div><dt>Attività</dt><dd><?= badge((string) count($attivitaCollegate), 'gray') ?></dd></div>
+            <div><dt>Immobili</dt><dd><strong><?= count($immobiliCollegati) ?></strong></dd></div>
+            <div><dt>Attività</dt><dd><strong><?= count($attivitaCollegate) ?></strong></dd></div>
         </dl>
     </div>
     <div class="quick-actions">
@@ -36,14 +36,13 @@ $attivitaRecenti = array_slice($attivitaCollegate, 0, 10);
             <?php else: ?>
                 <div class="table-wrap">
                     <table class="table">
-                        <thead><tr><th>Codice</th><th>Nome immobile</th><th>Stato</th><th>Zona / Comune</th><th class="num">Prezzo richiesto</th></tr></thead>
+                        <thead><tr><th>Nome immobile</th><th>Stato</th><th>Comune</th><th class="num">Prezzo richiesto</th></tr></thead>
                         <tbody>
                         <?php foreach ($immobiliCollegati as $i): ?>
                             <tr>
-                                <td><a href="<?= e(url('immobili.view', ['id' => $i['id']])) ?>"><strong><?= e($i['codice']) ?></strong></a></td>
-                                <td><?= e($i['titolo']) ?></td>
+                                <td><a href="<?= e(url('immobili.view', ['id' => $i['id']])) ?>"><strong><?= e($i['titolo']) ?></strong></a></td>
                                 <td><?= badge($i['stato'], COLORI_STATO_IMMOBILE[$i['stato']] ?? 'gray') ?></td>
-                                <td><?= e($i['zona_comune'] ?? '—') ?></td>
+                                <td><?= e($i['comune'] ?? '—') ?></td>
                                 <td class="num"><?= fmt_money($i['prezzo_richiesto']) ?></td>
                             </tr>
                         <?php endforeach ?>
@@ -69,7 +68,7 @@ $attivitaRecenti = array_slice($attivitaCollegate, 0, 10);
                             <tr>
                                 <td><?= fmt_date($a['data']) ?></td>
                                 <td><?= e($a['tipo_attivita']) ?></td>
-                                <td><?= e($a['codice'] ?? '—') ?></td>
+                                <td><?= $a['immobile_id'] ? '<a href="'.e(url('immobili.view', ['id' => $a['immobile_id']])).'">'.e($a['immobile_titolo']).'</a>' : '—' ?></td>
                                 <td><?= badge($a['esito'], COLORI_ESITO[$a['esito']] ?? 'gray') ?></td>
                                 <td><?= fmt_date($a['prossimo_richiamo']) ?></td>
                             </tr>

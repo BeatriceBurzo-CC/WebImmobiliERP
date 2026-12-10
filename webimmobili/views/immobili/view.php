@@ -4,7 +4,15 @@ $testo = fn (mixed $v): ?string => $v === null || $v === '' ? null : e($v);
 $urgenza = fn (int $giorni): string => $giorni < 0 ? 'danger' : ($giorni <= 7 ? 'warning' : 'gray');
 
 $giorniIncarico = $r['scadenza_incarico'] ? days_until($r['scadenza_incarico']) : null;
-$mq = $r['superficie_mq'] !== null ? rtrim(rtrim(number_format((float) $r['superficie_mq'], 2, ',', '.'), '0'), ',') : null;
+$formatMq = fn (mixed $v): ?string => $v !== null ? rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',') : null;
+$mq = $formatMq($r['superficie_mq']);
+$mqCalpestabili = $formatMq($r['superficie_calpestabile_mq']);
+$superficie = match (true) {
+    $mq !== null && $mqCalpestabili !== null => e($mq).' m² (di cui calpestabile '.e($mqCalpestabili).' m²)',
+    $mq !== null => e($mq).' m²',
+    $mqCalpestabili !== null => 'calpestabile '.e($mqCalpestabili).' m²',
+    default => null,
+};
 
 $docCompleti = 0;
 foreach (array_keys(DOCUMENT_STATUS_LABELS) as $campo) {
@@ -12,7 +20,7 @@ foreach (array_keys(DOCUMENT_STATUS_LABELS) as $campo) {
 }
 $docTotali = count(DOCUMENT_STATUS_LABELS);
 
-$indirizzo = implode(', ', array_filter([$r['indirizzo'], $r['zona_comune']], fn ($v): bool => $v !== null && $v !== ''));
+$indirizzo = implode(', ', array_filter([$r['indirizzo'], $r['comune']], fn ($v): bool => $v !== null && $v !== ''));
 $telefono = $r['telefono'] !== null ? '<a href="tel:'.e(preg_replace('/[^\d+]/', '', $r['telefono'])).'">'.e($r['telefono']).'</a>' : null;
 $mail = $r['email'] !== null ? '<a href="mailto:'.e($r['email']).'">'.e($r['email']).'</a>' : null;
 $cliente = $r['cliente_id'] ? '<a href="'.e(url('clienti.view', ['id' => $r['cliente_id']])).'">'.e(nominativo($r)).'</a>' : null;
@@ -40,7 +48,7 @@ $riga = fn (string $icona, string $etichetta, ?string $valore): string => $valor
 $numero = fn (mixed $v): ?string => $v === null ? null : e((string) (int) $v);
 
 $colonne = [
-    'Dimensioni' => $riga('area', 'Superficie', $mq !== null ? e($mq).' m²' : null)
+    'Dimensioni' => $riga('area', 'Superficie', $superficie)
         .$riga('locali', 'Locali', $numero($r['locali']))
         .$riga('camere', 'Camere da letto', $numero($r['camere']))
         .$riga('bagni', 'Bagni', $numero($r['bagni'])),

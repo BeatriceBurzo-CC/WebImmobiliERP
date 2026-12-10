@@ -23,7 +23,7 @@
                 <?php foreach ($result['rows'] as $a): ?>
                     <tr>
                         <td><?= fmt_date($a['data']) ?></td>
-                        <td><?= $a['immobile_id'] ? '<a href="'.e(url('immobili.view', ['id' => $a['immobile_id']])).'">'.e($a['codice']).'</a>' : '—' ?></td>
+                        <td><?= $a['immobile_id'] ? '<a href="'.e(url('immobili.view', ['id' => $a['immobile_id']])).'">'.e($a['immobile_titolo']).'</a>' : '—' ?></td>
                         <td><?= e($a['tipo_attivita']) ?></td>
                         <td><?= $a['cliente_id'] ? '<a href="'.e(url('clienti.view', ['id' => $a['cliente_id']])).'">'.e(nominativo($a)).'</a>' : '—' ?></td>
                         <td><?= e($a['cliente_contatto'] ?? '—') ?></td>

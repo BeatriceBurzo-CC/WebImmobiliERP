@@ -66,7 +66,7 @@ function scadenze_index(): void
     }
 
     [$sortKey, $sortDir, $orderBy] = resolve_sort([
-        'immobile' => 'i.codice',
+        'immobile' => 'i.titolo',
         'data' => 's.data',
     ], 'data', 'asc');
 

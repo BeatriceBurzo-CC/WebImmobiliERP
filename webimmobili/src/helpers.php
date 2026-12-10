@@ -299,7 +299,9 @@ function frontend_assets(): string
         if (in_array($parts['host'] ?? '', ['localhost', '127.0.0.1'], true)) {
             $server = e(rtrim($server, '/'));
 
-            return '<script type="module" src="'.$server.'/@vite/client"></script>'
+            // In dev il CSS arriva via JS: il link evita il flash senza stili (HMR sovrascrive).
+            return '<link rel="stylesheet" href="assets/style.css">'
+                .'<script type="module" src="'.$server.'/@vite/client"></script>'
                 .'<script type="module" src="'.$server.'/public/assets/app.js"></script>';
         }
     }

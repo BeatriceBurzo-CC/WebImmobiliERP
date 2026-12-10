@@ -6,14 +6,13 @@
         <p class="empty">Nessun immobile trovato.</p>
     <?php else: ?>
         <table class="table">
-            <thead><tr><th>Codice</th><th>Nome</th><th>Indirizzo</th><th>Zona / Comune</th><th>Stato</th></tr></thead>
+            <thead><tr><th>Nome</th><th>Indirizzo</th><th>Comune</th><th>Stato</th></tr></thead>
             <tbody>
             <?php foreach ($immobili as $i): ?>
                 <tr>
-                    <td><a href="<?= e(url('immobili.view', ['id' => $i['id']])) ?>"><?= e($i['codice']) ?></a></td>
-                    <td><?= e($i['titolo']) ?></td>
+                    <td><a href="<?= e(url('immobili.view', ['id' => $i['id']])) ?>"><?= e($i['titolo']) ?></a></td>
                     <td><?= e($i['indirizzo']) ?></td>
-                    <td><?= e($i['zona_comune']) ?></td>
+                    <td><?= e($i['comune']) ?></td>
                     <td><?= badge($i['stato'], COLORI_STATO_IMMOBILE[$i['stato']] ?? 'gray') ?></td>
                 </tr>
             <?php endforeach ?>

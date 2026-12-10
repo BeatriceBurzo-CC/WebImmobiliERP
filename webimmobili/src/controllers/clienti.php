@@ -70,7 +70,7 @@ function clienti_view(): void
         'cliente' => $cliente,
         'immobiliCollegati' => fetch_all('SELECT * FROM immobili WHERE cliente_id = ? ORDER BY codice', [$id]),
         'attivitaCollegate' => fetch_all(
-            'SELECT a.*, i.codice FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id
+            'SELECT a.*, i.codice, i.titolo AS immobile_titolo FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id
              WHERE a.cliente_id = ? ORDER BY a.data DESC, a.id DESC',
             [$id]
         ),
