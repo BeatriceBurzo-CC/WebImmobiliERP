@@ -1,15 +1,9 @@
-import 'dotenv/config';
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createApp } from './app.ts';
-import { databaseBackend, serverConfig } from './config.ts';
-import { openDatabase } from './database.ts';
 import type { Database } from './database.ts';
-import { cleanExpired, DatabaseRateLimitStore, DatabaseSessionStore } from './stores.ts';
-import { validateSqlitePath, validateStoragePaths } from './storage-config.ts';
 
 function startupError(code: string): Error {
     return Object.assign(new Error(code), { code });
@@ -33,6 +27,14 @@ async function start(): Promise<void> {
     let stage = 'configurazione';
     let database: Database | undefined;
     try {
+        stage = 'caricamento_moduli';
+        await import('dotenv/config');
+        const { createApp } = await import('./app.ts');
+        const { databaseBackend, serverConfig } = await import('./config.ts');
+        const { openDatabase } = await import('./database.ts');
+        const { cleanExpired, DatabaseRateLimitStore, DatabaseSessionStore } = await import('./stores.ts');
+        const { validateSqlitePath, validateStoragePaths } = await import('./storage-config.ts');
+        stage = 'configurazione';
         const production = process.env.NODE_ENV === 'production';
         const { host, port } = serverConfig();
         if (!production && !['127.0.0.1', 'localhost', '::1'].includes(host)) throw startupError('LOCALHOST_ONLY');

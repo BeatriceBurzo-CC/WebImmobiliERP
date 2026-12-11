@@ -4,7 +4,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config webimmobili/vite.config.js",
-    "build": "vite build --config webimmobili/vite.config.js"
+    "build": "vite build --config webimmobili/vite.config.js",
+    "build:node": "npm --prefix webimmobili-node ci --include=dev && npm --prefix webimmobili-node run build",
+    "start": "node webimmobili-node/dist/index.js"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   },
   "devDependencies": {
     "vite": "^6.4.1"
