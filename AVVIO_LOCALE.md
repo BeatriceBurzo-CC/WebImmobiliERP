@@ -79,7 +79,7 @@ Premi `Ctrl+C` in ciascun terminale. Chiudi MySQL con `Ctrl+C` (arresto pulito) 
 |---------|-----------------|
 | Errore di connessione al database | MySQL non è avviato: avvia il terminale 1 e controlla la porta con `Get-NetTCPConnection -LocalPort 3306 -State Listen`. |
 | `Failed to listen on localhost:8080` | Porta occupata: usa un'altra porta, ad esempio `8081`. Trova chi la usa con `Get-NetTCPConnection -LocalPort 8080 \| Select OwningProcess`. |
-| Pagina senza stile o JS | Vite non è avviato e non esiste `public/dist/`. Avvia `npm run dev` oppure `npm run build`. |
+| Pagina senza stile o JS | Vite non è avviato e non esiste `public/dist/`. Avvia `npm run dev` oppure `npm run build:web`. |
 | Vite non parte dopo un arresto forzato | Elimina il file `webimmobili/public/hot` (puntatore a Vite) e riavvia. |
 | `npm ci` fallisce | `package-lock.json` punta all'Artifactory aziendale, non raggiungibile da fuori rete. Usa `npm install --no-package-lock`. |
 | `mysqld` non parte, porta 3306 occupata | Un'altra istanza è già attiva: non avviarne una seconda. |

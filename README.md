@@ -44,7 +44,7 @@ webimmobili/
 ├── public/              # unica cartella accessibile dal web
 │   ├── index.php        # punto d'ingresso: index.php?r=<pagina>
 │   ├── assets/          # sorgenti CSS e JavaScript per Vite
-│   ├── dist/            # output compilato (generato da npm run build)
+│   ├── dist/            # output compilato (generato da npm run build:web)
 │   └── images/          # logo
 ├── src/
 │   ├── bootstrap.php    # avvio: sessione, configurazione, caricamento file
@@ -114,7 +114,7 @@ Su SiteGround il sito viene servito dalla cartella `public_html`. Il contenuto d
 
 Il trasferimento avviene esclusivamente tramite **Site Tools → Site → File Manager**, senza SSH, SCP o comandi sul server. Negli esempi sostituisci `tuodominio.it` con il tuo dominio.
 
-`npm run build` compila solo CSS e JavaScript in `webimmobili/public/dist/`. **La cartella `dist` da sola non è il sito completo**: su SiteGround vanno caricati anche backend PHP, viste, configurazione e cartelle protette. Il pacchetto del punto 4 include `public/dist/` insieme a tutto il codice PHP necessario. Node/npm servono sul PC per sviluppo e build, non sul server.
+`npm run build:web` compila solo CSS e JavaScript in `webimmobili/public/dist/`. **La cartella `dist` da sola non è il sito completo**: su SiteGround vanno caricati anche backend PHP, viste, configurazione e cartelle protette. Il pacchetto del punto 4 include `public/dist/` insieme a tutto il codice PHP necessario. Node/npm servono sul PC per sviluppo e build, non sul server.
 
 ### Cosa copiare e cosa no
 
@@ -122,7 +122,7 @@ Il trasferimento avviene esclusivamente tramite **Site Tools → Site → File M
 |-------------------------------|:------------:|:-------------:|------|
 | `.htaccess` (radice)          | ✅ | ✅ | indispensabile per la sicurezza |
 | `index.php` (radice)          | ✅ | ✅ | |
-| `public/` (incluso `dist/`)   | ✅ | ✅ | `dist/` va generata sul PC con `npm run build` prima di creare lo ZIP |
+| `public/` (incluso `dist/`)   | ✅ | ✅ | `dist/` va generata sul PC con `npm run build:web` prima di creare lo ZIP |
 | `node_modules/`               | ❌ | ❌ | dipendenze di sviluppo, mai caricarle sul server |
 | `src/`                        | ✅ | ✅ | |
 | `views/`                      | ✅ | ✅ | |
@@ -202,7 +202,7 @@ Se il controllo segnala errori, correggili prima di proseguire. Questo controllo
 ```powershell
 Set-Location C:\Personale\WebImmobiliERP
 npm ci
-npm run build
+npm run build:web
 ```
 
 Vite compila CSS e JavaScript e scrive gli asset con hash e il manifest in `webimmobili/public/dist/`. Non compila né sostituisce il backend PHP.
@@ -211,7 +211,7 @@ Vite compila CSS e JavaScript e scrive gli asset con hash e il manifest in `webi
 
 ```powershell
 Set-Location C:\Personale\WebImmobiliERP
-npm run build
+npm run build:web
 if ($LASTEXITCODE -ne 0) { throw 'Build frontend non riuscita' }
 if (-not (Test-Path '.\webimmobili\public\dist\.vite\manifest.json')) { throw 'Manifest Vite mancante: controlla la build frontend' }
 $destinazione = '.\build\siteground-primo'
@@ -233,7 +233,7 @@ $contenuto
 
 ```powershell
 Set-Location C:\Personale\WebImmobiliERP
-npm run build
+npm run build:web
 if ($LASTEXITCODE -ne 0) { throw 'Build frontend non riuscita' }
 if (-not (Test-Path '.\webimmobili\public\dist\.vite\manifest.json')) { throw 'Manifest Vite mancante: controlla la build frontend' }
 $destinazione = '.\build\siteground-update'

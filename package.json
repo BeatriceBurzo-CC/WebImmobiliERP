@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config webimmobili/vite.config.js",
-    "build": "vite build --config webimmobili/vite.config.js",
-    "build-node": "npm --prefix webimmobili-node ci --include=dev && npm --prefix webimmobili-node run build",
+    "build": "npm --prefix webimmobili-node ci --include=dev && npm --prefix webimmobili-node run build",
+    "build:web": "vite build --config webimmobili/vite.config.js",
     "start": "node webimmobili-node/dist/index.js"
   },
   "engines": {
