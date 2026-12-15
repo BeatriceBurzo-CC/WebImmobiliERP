@@ -60,6 +60,7 @@ const round2 = value => Math.round(value * 100) / 100;
                         </tbody>
                     </table>
                 </div>
+                <% if (scadenzeAltre > 0) { %><p class="muted small">+ altre <%= scadenzeAltre %> · <a href="/scadenze?completata=0">Vedi tutte</a></p><% } %>
             <% } %>
         </div>
 
@@ -79,7 +80,7 @@ const round2 = value => Math.round(value * 100) / 100;
                             <tr class="row-<%= urgenza(giorni) %>">
                                 <td>
                                     <% if (r.cliente_id) { %><a href="/clienti/<%= r.cliente_id %>"><%= clientName(r) %></a><% } else { %><%= clientName(r) %><% } %>
-                                    <div class="muted small"><%= r.telefono ?? '' %></div>
+                                    <div class="muted small"><% if (r.telefono) { %><a href="tel:<%= r.telefono.replace(/[^\d+]/g, '') %>"><%= r.telefono %></a><% } %></div>
                                 </td>
                                 <td><% if (r.immobile_id) { %><a href="/immobili/<%= r.immobile_id %>"><%= r.immobile_titolo %></a><% } else { %>—<% } %></td>
                                 <td><%= fmtDate(r.data) %><div class="muted small"><%= r.tipo_attivita %></div></td>
@@ -89,13 +90,14 @@ const round2 = value => Math.round(value * 100) / 100;
                         </tbody>
                     </table>
                 </div>
+                <% if (richiamiAltri > 0) { %><p class="muted small">+ altri <%= richiamiAltri %> · <a href="/attivita?esito=Da+fare">Vedi tutti</a></p><% } %>
             <% } %>
         </div>
     </div>
 
     <div class="dash-side">
         <div class="card">
-            <h2>Immobili per stato</h2>
+            <h2>Tutti gli immobili per stato</h2>
             <% if (totaleImmobili === 0) { %>
                 <p class="empty">Nessun immobile inserito.</p>
             <% } else { %>
@@ -121,11 +123,12 @@ const round2 = value => Math.round(value * 100) / 100;
                 <p class="empty">Nessun immobile attivo.</p>
             <% } else { %>
                 <p class="progress-label"><b><%= documenti.completi %></b> su <%= documenti.totale %> immobili attivi con documenti completi</p>
-                <div class="progress"><span style="width: <%= pctDoc %>%"></span></div>
+                <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= pctDoc %>" aria-label="Immobili attivi con documenti completi"><span style="width: <%= pctDoc %>%"></span></div>
                 <ul class="legend">
                     <li><span><span class="dot seg-success"></span>Completi</span><b><%= documenti.completi %></b></li>
                     <li><span><span class="dot seg-warning"></span>Da verificare</span><b><%= documenti.da_verificare %></b></li>
                     <li><span><span class="dot seg-danger"></span>Mancanti</span><b><%= documenti.mancanti %></b></li>
+                    <% if (documenti.non_indicato > 0) { %><li><span><span class="dot seg-gray"></span>Non indicato</span><b><%= documenti.non_indicato %></b></li><% } %>
                 </ul>
             <% } %>
         </div>
@@ -135,11 +138,11 @@ const round2 = value => Math.round(value * 100) / 100;
             <% if (!perZona.length) { %>
                 <p class="empty">Nessun dato sul comune.</p>
             <% } else { %>
-                <ul class="bars">
+                <ul class="bars" role="list">
                     <% for (const z of perZona) { %>
                         <li>
                             <span class="bar-label"><%= z.label %></span>
-                            <span class="bar"><span style="width: <%= Math.round(z.n / maxZona * 100) %>%"></span></span>
+                            <span class="bar" role="img" aria-label="<%= z.label %>: <%= Number(z.n) %>"><span style="width: <%= Math.round(z.n / maxZona * 100) %>%"></span></span>
                             <b><%= Number(z.n) %></b>
                         </li>
                     <% } %>

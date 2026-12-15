@@ -3,22 +3,32 @@ import type { Database, SqlRow } from './database.ts';
 import { COLORI_STATO_IMMOBILE } from './constants.ts';
 import { addDays, fmtMoney, fmtNumber, nominativo, plural, today } from './view-helpers.ts';
 
+const URGENT_DAYS = 7, UPCOMING_DAYS = 30, LIST_LIMIT = 8;
+
 export function dashboardHandler(database: Database) {
     return async (_request: Request, response: Response) => {
-        const now = today(), plus7 = addDays(now, 7), plus30 = addDays(now, 30), minus30 = addDays(now, -30);
+        const now = today(), plus7 = addDays(now, URGENT_DAYS), plus30 = addDays(now, UPCOMING_DAYS), minus30 = addDays(now, -UPCOMING_DAYS);
         const active = "stato NOT IN ('Venduto', 'Ritirato')";
         const openRecall = "prossimo_richiamo IS NOT NULL AND (esito IS NULL OR esito <> 'Fatto')";
-        const count = async (sql: string, params: string[] = []) => Number((await database.all(sql, params))[0]?.n ?? 0);
-        const portfolio = await count(`SELECT COUNT(*) AS n FROM immobili WHERE ${active}`);
-        const value = Number((await database.all(`SELECT COALESCE(SUM(prezzo_richiesto), 0) AS n FROM immobili WHERE ${active}`))[0]?.n ?? 0);
-        const acquired = await count(`SELECT COUNT(*) AS n FROM immobili WHERE ${active} AND data_acquisizione >= ?`, [minus30]);
-        const averageRow = (await database.all(`SELECT AVG(prezzo_richiesto) AS n FROM immobili WHERE ${active} AND prezzo_richiesto > 0`))[0]?.n;
-        const expiredMandates = await count(`SELECT COUNT(*) AS n FROM immobili WHERE ${active} AND scadenza_incarico < ?`, [now]);
-        const expiringMandates = await count(`SELECT COUNT(*) AS n FROM immobili WHERE ${active} AND scadenza_incarico BETWEEN ? AND ?`, [now, plus30]);
-        const lateRecalls = await count(`SELECT COUNT(*) AS n FROM attivita WHERE ${openRecall} AND prossimo_richiamo < ?`, [now]);
-        const todayRecalls = await count(`SELECT COUNT(*) AS n FROM attivita WHERE ${openRecall} AND prossimo_richiamo = ?`, [now]);
-        const urgentDeadlines = await count('SELECT COUNT(*) AS n FROM scadenze WHERE completata = 0 AND data <= ?', [plus7]);
-        const todayDeadlines = await count('SELECT COUNT(*) AS n FROM scadenze WHERE completata = 0 AND data <= ?', [now]);
+        const [propertyRows, recallRows, deadlineRows, documentRows] = await Promise.all([
+            database.all(`SELECT COUNT(*) AS portfolio, COALESCE(SUM(prezzo_richiesto), 0) AS value,
+                SUM(CASE WHEN data_acquisizione >= ? THEN 1 ELSE 0 END) AS acquired,
+                AVG(CASE WHEN prezzo_richiesto > 0 THEN prezzo_richiesto END) AS average,
+                SUM(CASE WHEN scadenza_incarico < ? THEN 1 ELSE 0 END) AS expired,
+                SUM(CASE WHEN scadenza_incarico BETWEEN ? AND ? THEN 1 ELSE 0 END) AS expiring
+                FROM immobili WHERE ${active}`, [minus30, now, now, plus30]),
+            database.all(`SELECT COUNT(*) AS total, SUM(CASE WHEN prossimo_richiamo < ? THEN 1 ELSE 0 END) AS late, SUM(CASE WHEN prossimo_richiamo = ? THEN 1 ELSE 0 END) AS today
+                FROM attivita WHERE ${openRecall} AND prossimo_richiamo <= ?`, [now, now, plus7]),
+            database.all(`SELECT COUNT(*) AS total, SUM(CASE WHEN data <= ? THEN 1 ELSE 0 END) AS urgent, SUM(CASE WHEN data <= ? THEN 1 ELSE 0 END) AS today
+                FROM scadenze WHERE completata = 0 AND data <= ?`, [plus7, now, plus30]),
+            database.all(`SELECT stato_documenti, COUNT(*) AS n FROM immobili WHERE ${active} GROUP BY stato_documenti`),
+        ]);
+        const num = (row: SqlRow | undefined, key: string) => Number(row?.[key] ?? 0);
+        const portfolio = num(propertyRows[0], 'portfolio'), value = num(propertyRows[0], 'value'), acquired = num(propertyRows[0], 'acquired');
+        const averageRow = propertyRows[0]?.average ?? null;
+        const expiredMandates = num(propertyRows[0], 'expired'), expiringMandates = num(propertyRows[0], 'expiring');
+        const lateRecalls = num(recallRows[0], 'late'), todayRecalls = num(recallRows[0], 'today'), totalRecalls = num(recallRows[0], 'total');
+        const urgentDeadlines = num(deadlineRows[0], 'urgent'), todayDeadlines = num(deadlineRows[0], 'today'), totalDeadlines = num(deadlineRows[0], 'total');
 
         const kpis = [
             { label: 'Portafoglio attivo', value: fmtNumber(portfolio), color: 'primary', href: '/immobili', desc: acquired > 0 ? `+${acquired} acquisiti negli ultimi 30 giorni` : 'Nessuna nuova acquisizione negli ultimi 30 giorni' },
@@ -27,9 +37,9 @@ export function dashboardHandler(database: Database) {
             { label: 'Richiami da fare', value: fmtNumber(lateRecalls + todayRecalls), color: lateRecalls > 0 ? 'danger' : 'warning', href: '#richiami', desc: `${lateRecalls} in ritardo, ${todayRecalls} per oggi` },
         ];
 
-        const documentRows = await database.all(`SELECT stato_documenti, COUNT(*) AS n FROM immobili WHERE ${active} GROUP BY stato_documenti`);
         const documentCount = (name: string) => Number(documentRows.find(row => row.stato_documenti === name)?.n ?? 0);
-        const documenti = { totale: portfolio, completi: documentCount('Completi'), da_verificare: documentCount('Da verificare'), mancanti: documentCount('Mancanti') };
+        const documenti = { totale: portfolio, completi: documentCount('Completi'), da_verificare: documentCount('Da verificare'), mancanti: documentCount('Mancanti'), non_indicato: 0 };
+        documenti.non_indicato = documenti.totale - documenti.completi - documenti.da_verificare - documenti.mancanti;
 
         const alert = [
             { n: lateRecalls, one: 'richiamo in ritardo', many: 'richiami in ritardo', href: '#richiami' },
@@ -38,9 +48,15 @@ export function dashboardHandler(database: Database) {
             { n: documenti.mancanti, one: 'immobile con documenti mancanti', many: 'immobili con documenti mancanti', href: '#documenti' },
         ];
 
-        const perState = await database.all('SELECT stato, COUNT(*) AS n FROM immobili GROUP BY stato');
+        const [perState, stateOptions, perZone, upcoming, reminders, recent] = await Promise.all([
+            database.all('SELECT stato, COUNT(*) AS n FROM immobili GROUP BY stato'),
+            database.all("SELECT valore FROM opzioni WHERE categoria = 'STATO' ORDER BY ordine, valore"),
+            database.all(`SELECT comune AS label, COUNT(*) AS n FROM immobili WHERE ${active} AND comune IS NOT NULL AND comune <> '' GROUP BY comune ORDER BY n DESC, comune LIMIT 5`),
+            database.all(`SELECT s.*, i.codice, i.titolo FROM scadenze s JOIN immobili i ON i.id = s.immobile_id WHERE s.completata = 0 AND s.data <= ? ORDER BY s.data LIMIT ${LIST_LIMIT}`, [plus30]),
+            database.all(`SELECT a.id, a.data, a.tipo_attivita, a.prossimo_richiamo, a.cliente_id, a.cliente_contatto, a.telefono, a.immobile_id, i.titolo AS immobile_titolo, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id LEFT JOIN clienti c ON c.id = a.cliente_id WHERE a.prossimo_richiamo IS NOT NULL AND a.prossimo_richiamo <= ? AND (a.esito IS NULL OR a.esito <> 'Fatto') ORDER BY a.prossimo_richiamo LIMIT ${LIST_LIMIT}`, [plus7]),
+            database.all('SELECT a.id, a.data, a.tipo_attivita, a.esito, a.cliente_id, a.cliente_contatto, a.immobile_id, i.titolo AS immobile_titolo, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id LEFT JOIN clienti c ON c.id = a.cliente_id ORDER BY a.data DESC, a.id DESC LIMIT 6'),
+        ]);
         const totalProperties = perState.reduce((sum, row) => sum + Number(row.n), 0);
-        const stateOptions = await database.all("SELECT valore FROM opzioni WHERE categoria = 'STATO' ORDER BY ordine, valore");
         const states: Array<{ label: string; n: number; color: string }> = [];
         for (const option of stateOptions) {
             const found = perState.find(row => row.stato === option.valore);
@@ -49,15 +65,10 @@ export function dashboardHandler(database: Database) {
         const counted = states.reduce((sum, row) => sum + row.n, 0);
         if (counted < totalProperties) states.push({ label: 'Non indicato', n: totalProperties - counted, color: 'gray' });
 
-        const perZone = await database.all(`SELECT comune AS label, COUNT(*) AS n FROM immobili WHERE ${active} AND comune IS NOT NULL AND comune <> '' GROUP BY comune ORDER BY n DESC, comune LIMIT 5`);
-        const upcoming = await database.all('SELECT s.*, i.codice, i.titolo FROM scadenze s JOIN immobili i ON i.id = s.immobile_id WHERE s.completata = 0 AND s.data <= ? ORDER BY s.data LIMIT 8', [plus30]);
-        const reminders = await database.all("SELECT a.id, a.data, a.tipo_attivita, a.prossimo_richiamo, a.cliente_id, a.cliente_contatto, a.telefono, a.immobile_id, i.titolo AS immobile_titolo, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id LEFT JOIN clienti c ON c.id = a.cliente_id WHERE a.prossimo_richiamo IS NOT NULL AND a.prossimo_richiamo <= ? AND (a.esito IS NULL OR a.esito <> 'Fatto') ORDER BY a.prossimo_richiamo LIMIT 8", [plus7]);
-        const recent = await database.all('SELECT a.id, a.data, a.tipo_attivita, a.esito, a.cliente_id, a.cliente_contatto, a.immobile_id, i.titolo AS immobile_titolo, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id LEFT JOIN clienti c ON c.id = a.cliente_id ORDER BY a.data DESC, a.id DESC LIMIT 6');
-
         const pending = lateRecalls + todayRecalls + todayDeadlines;
         const saluto = pending > 0 ? `Hai ${plural(lateRecalls + todayRecalls, 'richiamo', 'richiami')} e ${plural(todayDeadlines, 'scadenza', 'scadenze')} da gestire.` : 'Nessuna urgenza per oggi.';
         const clientName = (row: SqlRow) => row.cliente_id ? nominativo(row) : String(row.cliente_contatto || '—');
-        response.render('layout', { title: 'Dashboard', page: 'dashboard', saluto, alert, kpis, prossimeScadenze: upcoming, richiami: reminders, ultimeAttivita: recent, stati: states, totaleImmobili: totalProperties, perZona: perZone, documenti, clientName });
+        response.render('layout', { title: 'Dashboard', page: 'dashboard', saluto, alert, kpis, prossimeScadenze: upcoming, scadenzeAltre: Math.max(0, totalDeadlines - upcoming.length), richiami: reminders, richiamiAltri: Math.max(0, totalRecalls - reminders.length), ultimeAttivita: recent, stati: states, totaleImmobili: totalProperties, perZona: perZone, documenti, clientName });
     };
 }
 
