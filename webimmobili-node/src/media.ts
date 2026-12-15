@@ -56,8 +56,8 @@ const incomingStorage = multer.diskStorage({
     },
     filename: (_request, _file, callback) => callback(null, randomBytes(24).toString('hex')),
 });
-const propertyFormParser = multer({ storage: incomingStorage, defParamCharset: 'utf8', limits: { fileSize: MAX_UPLOAD_BYTES, files: 40, fields: 80, fieldSize: 70 * 1024 } })
-    .fields([{ name: 'documenti[]', maxCount: 20 }, { name: 'foto[]', maxCount: 20 }]);
+const propertyFormParser = multer({ storage: incomingStorage, defParamCharset: 'utf8', limits: { fileSize: MAX_UPLOAD_BYTES, files: 120, fields: 80, fieldSize: 70 * 1024 } })
+    .fields([{ name: 'documenti[]', maxCount: 20 }, { name: 'foto[]', maxCount: 100 }]);
 
 export type FormFiles = { documenti: Express.Multer.File[]; foto: Express.Multer.File[] };
 
