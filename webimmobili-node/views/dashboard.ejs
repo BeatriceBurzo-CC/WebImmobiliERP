@@ -4,6 +4,8 @@ const alertAttivi = alert.filter(item => item.n > 0);
 const maxZona = Math.max(1, ...perZona.map(item => Number(item.n)));
 const pctDoc = documenti.totale > 0 ? Math.round(documenti.completi / documenti.totale * 100) : 0;
 const round2 = value => Math.round(value * 100) / 100;
+const gruppo = giorni => giorni < 0 ? 'Scadute' : (giorni === 0 ? 'Oggi' : (giorni <= 7 ? 'Entro 7 giorni' : 'Più avanti'));
+const controlliAttivi = controlli.filter(item => item.n > 0);
 %><div class="page-header">
     <div>
         <h1>Ciao, <%= user.name %></h1>
@@ -40,43 +42,48 @@ const round2 = value => Math.round(value * 100) / 100;
         <div class="card" id="scadenze">
             <div class="card-header">
                 <h2>Scadenze entro 30 giorni</h2>
-                <a href="/scadenze?completata=0">Vedi tutte</a>
+                <a href="<%= linkScadenze %>">Vedi tutte</a>
             </div>
             <% if (!prossimeScadenze.length) { %>
                 <p class="empty">Nessuna scadenza imminente.</p>
             <% } else { %>
                 <div class="table-wrap">
                     <table class="table">
-                        <thead><tr><th>Immobile</th><th>Tipo</th><th>Quando</th><th>Priorità</th></tr></thead>
+                        <thead><tr><th>Immobile</th><th>Tipo</th><th>Quando</th><th>Priorità</th><th></th></tr></thead>
                         <tbody>
-                        <% for (const s of prossimeScadenze) { const giorni = daysUntil(s.data); %>
+                        <% let gruppoCorrente = null; for (const s of prossimeScadenze) { const giorni = daysUntil(s.data); if (gruppo(giorni) !== gruppoCorrente) { gruppoCorrente = gruppo(giorni); %>
+                            <tr class="group-row"><th colspan="5"><%= gruppoCorrente %></th></tr>
+                        <% } %>
                             <tr class="row-<%= urgenza(giorni) %>">
                                 <td><a href="/immobili/<%= s.immobile_id %>"><%= s.titolo %></a></td>
                                 <td><%= s.tipo_scadenza %></td>
                                 <td><%- badge(daysLabel(giorni), urgenza(giorni)) %><div class="muted small"><%= fmtDate(s.data) %></div></td>
                                 <td><%- badge(s.priorita, COLORI_PRIORITA[s.priorita] ?? 'gray') %></td>
+                                <td class="actions"><%- completeButton(csrf, '/scadenze/' + s.id + '/complete', '/', 'Completa') %></td>
                             </tr>
                         <% } %>
                         </tbody>
                     </table>
                 </div>
-                <% if (scadenzeAltre > 0) { %><p class="muted small">+ altre <%= scadenzeAltre %> · <a href="/scadenze?completata=0">Vedi tutte</a></p><% } %>
+                <% if (scadenzeAltre > 0) { %><p class="muted small">+ altre <%= scadenzeAltre %> · <a href="<%= linkScadenze %>">Vedi tutte</a></p><% } %>
             <% } %>
         </div>
 
         <div class="card" id="richiami">
             <div class="card-header">
                 <h2>Richiami clienti</h2>
-                <a href="/attivita?esito=Da+fare">Vedi tutte</a>
+                <a href="<%= linkRichiami %>">Vedi tutte</a>
             </div>
             <% if (!richiami.length) { %>
                 <p class="empty">Nessun richiamo da fare nei prossimi 7 giorni.</p>
             <% } else { %>
                 <div class="table-wrap">
                     <table class="table">
-                        <thead><tr><th>Cliente</th><th>Immobile</th><th>Ultimo contatto</th><th>Richiamo</th></tr></thead>
+                        <thead><tr><th>Cliente</th><th>Immobile</th><th>Ultimo contatto</th><th>Richiamo</th><th></th></tr></thead>
                         <tbody>
-                        <% for (const r of richiami) { const giorni = daysUntil(r.prossimo_richiamo); %>
+                        <% let richiamoCorrente = null; for (const r of richiami) { const giorni = daysUntil(r.prossimo_richiamo); if (gruppo(giorni) !== richiamoCorrente) { richiamoCorrente = gruppo(giorni); %>
+                            <tr class="group-row"><th colspan="5"><%= richiamoCorrente %></th></tr>
+                        <% } %>
                             <tr class="row-<%= urgenza(giorni) %>">
                                 <td>
                                     <% if (r.cliente_id) { %><a href="/clienti/<%= r.cliente_id %>"><%= clientName(r) %></a><% } else { %><%= clientName(r) %><% } %>
@@ -85,17 +92,28 @@ const round2 = value => Math.round(value * 100) / 100;
                                 <td><% if (r.immobile_id) { %><a href="/immobili/<%= r.immobile_id %>"><%= r.immobile_titolo %></a><% } else { %>—<% } %></td>
                                 <td><%= fmtDate(r.data) %><div class="muted small"><%= r.tipo_attivita %></div></td>
                                 <td><%- badge(daysLabel(giorni), urgenza(giorni)) %></td>
+                                <td class="actions"><%- completeButton(csrf, '/attivita/' + r.id + '/complete', '/', 'Fatto') %></td>
                             </tr>
                         <% } %>
                         </tbody>
                     </table>
                 </div>
-                <% if (richiamiAltri > 0) { %><p class="muted small">+ altri <%= richiamiAltri %> · <a href="/attivita?esito=Da+fare">Vedi tutti</a></p><% } %>
+                <% if (richiamiAltri > 0) { %><p class="muted small">+ altri <%= richiamiAltri %> · <a href="<%= linkRichiami %>">Vedi tutti</a></p><% } %>
             <% } %>
         </div>
     </div>
 
     <div class="dash-side">
+        <% if (controlliAttivi.length) { %>
+        <div class="card">
+            <h2>Da controllare</h2>
+            <ul class="legend">
+                <% for (const item of controlliAttivi) { %>
+                    <li><a href="<%= item.href %>"><%= item.n === 1 ? item.one : item.many %></a><b><%= fmtNumber(item.n) %></b></li>
+                <% } %>
+            </ul>
+        </div>
+        <% } %>
         <div class="card">
             <h2>Tutti gli immobili per stato</h2>
             <% if (totaleImmobili === 0) { %>

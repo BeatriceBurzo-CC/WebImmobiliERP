@@ -17,6 +17,7 @@ const qs = params => {
 <form method="get" action="/attivita" class="filters">
     <% if (vista === 'lista') { %><input type="hidden" name="vista" value="lista"><% } %>
     <% if (vista === 'calendario' && mese) { %><input type="hidden" name="mese" value="<%= mese %>"><% } %>
+    <% if (richiamoFino) { %><input type="hidden" name="richiamo_fino" value="<%= richiamoFino %>"><% } %>
     <input type="search" name="q" placeholder="Cerca immobile, cliente, telefono…" value="<%= q %>">
     <select name="tipo_attivita"><%- selectOptions(tipi, current.tipo_attivita, 'Tutti i tipi') %></select>
     <select name="esito"><%- selectOptions(esiti, current.esito, 'Tutti gli esiti') %></select>

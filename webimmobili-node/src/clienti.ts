@@ -6,7 +6,8 @@ import { immobiliOptions, nominativoSql, paginate } from './lookups.ts';
 import { resolveSort } from './sorting.ts';
 import { collectInput, postParam } from './validation.ts';
 import type { Rule } from './validation.ts';
-import { flash, nominativo, options, renderError } from './view-helpers.ts';
+import { clientsWithoutContact } from './controlli.ts';
+import { flash, nominativo, options, renderError, today } from './view-helpers.ts';
 
 const rules: Record<string, Rule> = {
     tipo_cliente: { label: 'Tipo cliente', required: true, options: TIPI_CLIENTE },
@@ -38,11 +39,13 @@ export function clientiRouter(database: Database) {
             params.push(...Array.from({ length: 5 }, () => `%${query}%`));
         }
         if (tipo) { where.push('c.tipo_cliente = ?'); params.push(tipo); }
+        const senzaContatto = request.query.controllo === 'senza_contatto';
+        if (senzaContatto) { const check = clientsWithoutContact(today()); where.push(check.sql); params.push(...check.params); }
         const sort = resolveSort(request.query, { nominativo: nominativoSql('c'), updated_at: 'c.updated_at' }, 'updated_at', 'desc');
         const result = await paginate(database, `FROM clienti c WHERE ${where.join(' AND ')}`, params,
             'c.*, (SELECT COUNT(*) FROM immobili i WHERE i.cliente_id = c.id) AS immobili_count, (SELECT COUNT(*) FROM attivita a WHERE a.cliente_id = c.id) AS attivita_count',
             `${sort.order}, c.id DESC`, request.query.page);
-        response.render('layout', { title: 'Clienti', page: 'clienti/index', result, sort, query: request.query, q: query, tipo, tipi: options(TIPI_CLIENTE) });
+        response.render('layout', { title: 'Clienti', page: 'clienti/index', result, sort, query: request.query, q: query, tipo, senzaContatto, tipi: options(TIPI_CLIENTE) });
     });
 
     async function form(response: Response, client: SqlRow, errors: Record<string, string> = {}, selected?: number[]) {

@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import type { Database, SqlRow, SqlValue } from './database.ts';
 import { immobiliOptions, opzioni, paginate } from './lookups.ts';
 import { resolveSort } from './sorting.ts';
-import { collectInput, postParam } from './validation.ts';
+import { collectInput, isValidDate, postParam } from './validation.ts';
 import type { Rule } from './validation.ts';
 import { backParam, flash, options, renderError } from './view-helpers.ts';
 
@@ -41,6 +41,8 @@ export function scadenzeRouter(database: Database) {
             if (current[filter]) { where.push(`s.${filter} = ?`); params.push(current[filter]); }
         }
         const sort = resolveSort(request.query, { immobile: 'i.titolo', data: 's.data' }, 'data', 'asc');
+        const fino = param(request, 'fino');
+        if (fino && isValidDate(fino)) { where.push('s.data <= ?'); params.push(fino); }
         const result = await paginate(database, `FROM scadenze s JOIN immobili i ON i.id = s.immobile_id WHERE ${where.join(' AND ')}`, params, 's.*, i.codice, i.titolo', `${sort.order}, s.id`, request.query.page);
         response.render('layout', {
             title: 'Scadenze', page: 'scadenze/index', result, sort, query: request.query, q, current, currentUrl: request.originalUrl,
@@ -80,6 +82,13 @@ export function scadenzeRouter(database: Database) {
         if (existing) await database.run(`UPDATE scadenze SET ${columns.map(column => `${column} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [...columns.map(column => data[column] ?? null), id!]);
         else await database.run(`INSERT INTO scadenze (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`, columns.map(column => data[column] ?? null));
         flash(request, 'success', 'Scadenza salvata.');
+        response.redirect(backParam(postParam(request.body, 'back')) ?? '/scadenze');
+    });
+    router.post('/:id/complete', async (request, response) => {
+        const id = idValue(request.params.id);
+        if (!await find(id) || !id) { renderError(response, 404, 'Scadenza non trovata.'); return; }
+        await database.run('UPDATE scadenze SET completata = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id]);
+        flash(request, 'success', 'Scadenza completata.');
         response.redirect(backParam(postParam(request.body, 'back')) ?? '/scadenze');
     });
     router.post('/:id/delete', async (request, response) => {

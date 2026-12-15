@@ -4,6 +4,8 @@
 </div>
 
 <form method="get" action="/immobili" class="filters">
+    <% for (const [name, value] of Object.entries(filters)) { %><input type="hidden" name="<%= name %>" value="<%= value %>"><% } %>
+    <% if (current.stato_documenti) { %><input type="hidden" name="stato_documenti" value="<%= current.stato_documenti %>"><% } %>
     <input type="search" name="q" placeholder="Cerca codice, nome, cliente, comune…" value="<%= q %>">
     <select name="stato"><%- selectOptions(stati, current.stato, 'Tutti gli stati') %></select>
     <select name="tipologia"><%- selectOptions(tipologie, current.tipologia, 'Tutte le tipologie') %></select>

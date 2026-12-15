@@ -4,6 +4,7 @@
 </div>
 
 <form method="get" action="/scadenze" class="filters">
+    <% if (typeof query.fino === 'string' && query.fino) { %><input type="hidden" name="fino" value="<%= query.fino %>"><% } %>
     <input type="search" name="q" placeholder="Cerca immobile, tipo, responsabile…" value="<%= q %>">
     <select name="completata"><%- selectOptions([['1', 'Completate'], ['0', 'Da completare']], current.completata, 'Tutte') %></select>
     <select name="tipo_scadenza"><%- selectOptions(tipi, current.tipo_scadenza, 'Tutti i tipi') %></select>

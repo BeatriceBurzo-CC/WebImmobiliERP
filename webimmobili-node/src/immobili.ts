@@ -7,9 +7,10 @@ import { clientiOptions, clientiRubrica, nominativoSql, opzioni, opzioniConValor
 import { deleteProperty, discardUploads, parsePropertyForm, storeMedia, validateMedia } from './media.ts';
 import type { FormFiles } from './media.ts';
 import { resolveSort } from './sorting.ts';
-import { collectInput, postParam } from './validation.ts';
+import { collectInput, isValidDate, postParam } from './validation.ts';
 import type { Rule } from './validation.ts';
-import { flash, nominativo, options, renderError } from './view-helpers.ts';
+import { ACTIVE_PROPERTY, PROPERTY_CHECKS } from './controlli.ts';
+import { flash, nominativo, options, renderError, today } from './view-helpers.ts';
 
 const documentFields = ['ape', 'planimetria', 'atto_provenienza', 'incarico_firmato', 'visura_catastale', 'conformita_urbanistica', 'stato_documenti'];
 
@@ -95,15 +96,21 @@ export function immobiliRouter(database: Database) {
         const where = ['1 = 1'];
         if (query) { where.push(`(i.codice LIKE ? OR i.titolo LIKE ? OR i.tipologia LIKE ? OR i.comune LIKE ? OR ${nominativoSql('c')} LIKE ?)`); params.push(...Array.from({ length: 5 }, () => `%${query}%`)); }
         const current: Record<string, string> = {};
-        for (const field of ['stato', 'tipologia', 'contratto']) {
+        for (const field of ['stato', 'tipologia', 'contratto', 'stato_documenti']) {
             const value = request.query[field];
             if (typeof value === 'string' && value.trim()) { current[field] = value.trim(); where.push(`i.${field} = ?`); params.push(value.trim()); }
         }
+        const filters: Record<string, string> = {};
+        if (request.query.attivi === '1') { filters.attivi = '1'; where.push(ACTIVE_PROPERTY); }
+        const incaricoFino = request.query.incarico_fino;
+        if (typeof incaricoFino === 'string' && isValidDate(incaricoFino)) { filters.incarico_fino = incaricoFino; where.push('i.scadenza_incarico IS NOT NULL AND i.scadenza_incarico <= ?'); params.push(incaricoFino); }
+        const check = typeof request.query.controllo === 'string' && Object.hasOwn(PROPERTY_CHECKS, request.query.controllo) ? request.query.controllo : '';
+        if (check) { const { sql, params: checkParams } = PROPERTY_CHECKS[check]!(today()); filters.controllo = check; where.push(ACTIVE_PROPERTY, sql); params.push(...checkParams); }
         const sort = resolveSort(request.query, { prezzo_richiesto: 'i.prezzo_richiesto', superficie_mq: 'i.superficie_mq', scadenza_incarico: 'i.scadenza_incarico', updated_at: 'i.updated_at' }, 'updated_at', 'desc');
         const result = await paginate(database, `FROM immobili i LEFT JOIN clienti c ON c.id = i.cliente_id WHERE ${where.join(' AND ')}`, params,
             'i.*, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale, (SELECT f.id FROM foto f WHERE f.immobile_id = i.id ORDER BY f.ordine, f.id LIMIT 1) AS foto_id', `${sort.order}, i.id DESC`, request.query.page);
         response.render('layout', {
-            title: 'Immobili', page: 'immobili/index', result, sort, query: request.query, q: query, current,
+            title: 'Immobili', page: 'immobili/index', result, sort, query: request.query, q: query, current, filters,
             stati: options(await opzioni(database, 'STATO')), tipologie: options(await opzioni(database, 'TIPOLOGIA')), contratti: options(await opzioni(database, 'CONTRATTO')),
         });
     });

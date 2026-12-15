@@ -6,6 +6,7 @@ import { resolveSort } from './sorting.ts';
 import { collectInput, isValidDate, postParam } from './validation.ts';
 import type { Rule } from './validation.ts';
 import { addDays, backParam, flash, options, renderError, today } from './view-helpers.ts';
+import { OPEN_RECALL } from './controlli.ts';
 
 const SELECT = 'a.*, i.codice, i.titolo AS immobile_titolo, c.tipo_cliente, c.nome, c.cognome, c.ragione_sociale';
 const FROM = 'FROM attivita a LEFT JOIN immobili i ON i.id = a.immobile_id LEFT JOIN clienti c ON c.id = a.cliente_id';
@@ -63,11 +64,15 @@ export function attivitaRouter(database: Database) {
             if (current[filter]) { where.push(`a.${filter} = ?`); params.push(current[filter]); }
         }
         const vista = param(request, 'vista') === 'lista' ? 'lista' : 'calendario';
-        const filtri = Object.fromEntries(Object.entries({ q, tipo_attivita: current.tipo_attivita, esito: current.esito }).filter(([, value]) => value));
-        const base = { title: 'Attività', q, current, vista, filtri, query: request.query, currentUrl: request.originalUrl, mese: param(request, 'mese'), ...await lists() };
+        const requestedRecall = param(request, 'richiamo_fino');
+        const richiamoFino = requestedRecall && isValidDate(requestedRecall) ? requestedRecall : '';
+        if (richiamoFino) { where.push(`${OPEN_RECALL} AND a.prossimo_richiamo <= ?`); params.push(richiamoFino); }
+        const filtri = Object.fromEntries(Object.entries({ q, tipo_attivita: current.tipo_attivita, esito: current.esito, richiamo_fino: richiamoFino }).filter(([, value]) => value));
+        const base = { title: 'Attività', q, current, richiamoFino, vista, filtri, query: request.query, currentUrl: request.originalUrl, mese: param(request, 'mese'), ...await lists() };
 
         if (vista === 'lista') {
-            const sort = resolveSort(request.query, { data: 'a.data', immobile: 'i.titolo', prossimo_richiamo: 'a.prossimo_richiamo' }, 'data', 'desc');
+            const sortQuery = richiamoFino && !request.query.sort ? { ...request.query, sort: 'prossimo_richiamo', dir: 'asc' } : request.query;
+            const sort = resolveSort(sortQuery, { data: 'a.data', immobile: 'i.titolo', prossimo_richiamo: 'a.prossimo_richiamo' }, 'data', 'desc');
             const result = await paginate(database, `${FROM} WHERE ${where.join(' AND ')}`, params, SELECT, `${sort.order}, a.id DESC`, request.query.page);
             response.render('layout', { ...base, page: 'attivita/index', result, sort, today: today() });
             return;
@@ -129,6 +134,13 @@ export function attivitaRouter(database: Database) {
         if (existing) await database.run(`UPDATE attivita SET ${columns.map(column => `${column} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [...columns.map(column => data[column] ?? null), id!]);
         else await database.run(`INSERT INTO attivita (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`, columns.map(column => data[column] ?? null));
         flash(request, 'success', 'Attività salvata.');
+        response.redirect(backParam(postParam(request.body, 'back')) ?? '/attivita');
+    });
+    router.post('/:id/complete', async (request, response) => {
+        const id = idValue(request.params.id);
+        if (!await find(id) || !id) { renderError(response, 404, 'Attività non trovata.'); return; }
+        await database.run("UPDATE attivita SET esito = 'Fatto', updated_at = CURRENT_TIMESTAMP WHERE id = ?", [id]);
+        flash(request, 'success', 'Richiamo segnato come fatto.');
         response.redirect(backParam(postParam(request.body, 'back')) ?? '/attivita');
     });
     router.post('/:id/delete', async (request, response) => {

@@ -84,6 +84,10 @@ export function deleteButton(csrf: string, action: string, back: string | null =
     return `<form method="post" action="${e(action)}" class="inline" data-confirm="Confermi l'eliminazione? L'operazione non è reversibile."><input type="hidden" name="_csrf" value="${e(csrf)}">${back === null ? '' : `<input type="hidden" name="back" value="${e(back)}">`}<button type="submit" class="btn btn-danger-link">${e(label)}</button></form>`;
 }
 
+export function completeButton(csrf: string, action: string, back: string, label: string): string {
+    return `<form method="post" action="${e(action)}" class="inline"><input type="hidden" name="_csrf" value="${e(csrf)}"><input type="hidden" name="back" value="${e(back)}"><button type="submit" class="link-button link-done">${e(label)}</button></form>`;
+}
+
 export function viewerAttrs(group: string, href: string, file: Row): string {
     const type = /\.pdf$/i.test(String(file.percorso_file ?? '')) ? 'pdf' : 'image';
     return `data-viewer="${e(group)}" data-type="${type}" data-name="${e(file.nome_originale ?? '')}" data-download="${e(`${href}?download=1`)}"`;
@@ -171,5 +175,5 @@ export function renderError(response: Response, code: number, message: string, a
 export const viewHelpers = {
     ...constants,
     APP_NAME, e, options, fmtDate, fmtDatetime, fmtMoney, fmtNumber, badge, selectOptions, fieldHint, fieldError, inputField, selectField, infoList,
-    deleteButton, viewerAttrs, nominativo, daysUntil, daysLabel, plural, sortHeader, paginationLinks, queryString,
+    deleteButton, completeButton, viewerAttrs, nominativo, daysUntil, daysLabel, plural, sortHeader, paginationLinks, queryString,
 };

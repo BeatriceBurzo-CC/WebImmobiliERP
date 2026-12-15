@@ -4,6 +4,7 @@
 </div>
 
 <form method="get" action="/clienti" class="filters">
+    <% if (senzaContatto) { %><input type="hidden" name="controllo" value="senza_contatto"><% } %>
     <input type="search" name="q" placeholder="Cerca nome, ragione sociale, telefono, email…" value="<%= q %>">
     <select name="tipo_cliente"><%- selectOptions(tipi, tipo, 'Tutti i tipi') %></select>
     <button type="submit" class="btn btn-light">Filtra</button>
